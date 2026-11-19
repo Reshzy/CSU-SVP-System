@@ -1,3 +1,4 @@
+import type { FormDataKeys, FormDataType } from '@inertiajs/core';
 import { useForm } from '@inertiajs/react';
 
 type HttpMethod = 'post' | 'put' | 'patch';
@@ -8,14 +9,14 @@ function xsrfToken(): string {
     return match ? decodeURIComponent(match[1]) : '';
 }
 
-export function usePrecognitiveForm<TForm extends Record<string, unknown>>(
+export function usePrecognitiveForm<TForm extends FormDataType<TForm>>(
     method: HttpMethod,
     url: string,
     initial: TForm,
 ) {
-    const form = useForm(initial);
+    const form = useForm<TForm>(initial);
 
-    function validate(field: string): void {
+    function validate(field: FormDataKeys<TForm>): void {
         fetch(url, {
             method: method.toUpperCase(),
             credentials: 'same-origin',

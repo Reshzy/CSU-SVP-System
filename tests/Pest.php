@@ -1,6 +1,10 @@
 <?php
 
+use App\Models\Department;
+use App\Models\PurchaseRequest;
+use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
 use Tests\TestCase;
 
 /*
@@ -99,10 +103,56 @@ function appCseCsv(array $lines): string
  *
  * @param  list<array<string, string|int|null>>  $lines
  */
-function appCseUpload(array $lines): Illuminate\Http\UploadedFile
+function appCseUpload(array $lines): UploadedFile
 {
-    return Illuminate\Http\UploadedFile::fake()->createWithContent(
+    return UploadedFile::fake()->createWithContent(
         'app-cse.csv',
         (string) file_get_contents(appCseCsv($lines)),
     );
+}
+
+/*
+ * Earmark (Budget Office) test helpers, shared by tests/Feature/Budget/Earmark*Test.php.
+ */
+
+function earmarkBudgetOfficer(): User
+{
+    return tap(User::factory()->create())->assignRole('Budget Office');
+}
+
+function earmarkPendingRequest(array $attributes = []): PurchaseRequest
+{
+    $department = Department::factory()->create(['name' => 'College of Engineering']);
+
+    return PurchaseRequest::factory()->inBudgetReview()->create([
+        'department_id' => $department->id,
+        'requester_id' => User::factory()->create(['department_id' => $department->id])->id,
+        'estimated_total' => 48200,
+        ...$attributes,
+    ]);
+}
+
+/**
+ * @return array<string, mixed>
+ */
+function validApprovalPayload(array $overrides = []): array
+{
+    return [
+        'approved_budget_total' => '48200.00',
+        'fund_cluster_code' => '01',
+        'fund_details' => 'General Fund (01)',
+        'procurement_type' => 'supplies_materials',
+        'pr_title' => 'Lab supplies',
+        'legal_basis' => 'Section 86 of RA 9184',
+        'earmark_programs_activities' => 'Instruction - laboratory operations',
+        'earmark_responsibility_center' => 'College of Engineering',
+        'earmark_date_to' => now()->addMonth()->toDateString(),
+        'earmark_object_expenditures' => [
+            ['code' => ' (5020301000) ', 'description' => 'Office Supplies Expense', 'amount' => '30000'],
+            ['code' => '(5020399000)', 'description' => 'Other Supplies Expenses', 'amount' => '18200.00'],
+            ['code' => '', 'description' => '  ', 'amount' => null],
+        ],
+        'remarks' => 'For laboratory supplies of Chem 101',
+        ...$overrides,
+    ];
 }

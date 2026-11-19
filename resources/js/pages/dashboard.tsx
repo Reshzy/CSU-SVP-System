@@ -22,14 +22,38 @@ type QueueCard = {
     href: string;
     roles?: SvpRole[];
     can?: 'viewReports' | 'manageSuppliers';
+    badge?: 'earmarkQueue';
 };
+
+type Props = {
+    earmarkQueue: { pending: number; oldest_days: number | null } | null;
+};
+
+function earmarkQueueSummary(queue: Props['earmarkQueue']): string | null {
+    if (!queue) {
+        return null;
+    }
+
+    if (queue.pending === 0) {
+        return 'Nothing waiting';
+    }
+
+    return `${queue.pending} pending · oldest ${queue.oldest_days ?? 0} d`;
+}
 
 const cards: QueueCard[] = [
     {
         title: 'Create a purchase request',
-        description: 'Submit items from a validated PPMP. New PRs go to Supply Office.',
+        description:
+            'Submit items from a validated PPMP. New PRs go to Supply Office.',
         href: purchaseRequestsCreate.url(),
-        roles: ['Dean', 'End User', 'BAC Chair', 'BAC Members', 'BAC Secretariat'],
+        roles: [
+            'Dean',
+            'End User',
+            'BAC Chair',
+            'BAC Members',
+            'BAC Secretariat',
+        ],
     },
     {
         title: 'My purchase requests',
@@ -50,7 +74,8 @@ const cards: QueueCard[] = [
     },
     {
         title: 'Suppliers',
-        description: 'Internal roster. Executive Officer activates pending records.',
+        description:
+            'Internal roster. Executive Officer activates pending records.',
         href: supplySuppliersIndex.url(),
         can: 'manageSuppliers',
     },
@@ -59,6 +84,7 @@ const cards: QueueCard[] = [
         description: 'Approve or defer after Supply activation.',
         href: budgetPurchaseRequestsIndex.url(),
         roles: ['Budget Office'],
+        badge: 'earmarkQueue',
     },
     {
         title: 'CEO approvals',
@@ -98,7 +124,7 @@ const cards: QueueCard[] = [
     },
 ];
 
-export default function Dashboard() {
+export default function Dashboard({ earmarkQueue }: Props) {
     const { auth } = usePage().props;
     const visible = cards.filter((card) => {
         if (card.can && auth.can?.[card.can]) {
@@ -125,9 +151,17 @@ export default function Dashboard() {
                         <Link
                             key={card.title}
                             href={card.href}
-                            className="hover:border-primary/40 rounded-xl border bg-card p-5 transition-colors"
+                            className="hover:border-primary/40 bg-card rounded-xl border p-5 transition-colors"
                         >
-                            <h2 className="font-medium">{card.title}</h2>
+                            <div className="flex items-start justify-between gap-3">
+                                <h2 className="font-medium">{card.title}</h2>
+                                {card.badge === 'earmarkQueue' &&
+                                    earmarkQueueSummary(earmarkQueue) && (
+                                        <span className="text-muted-foreground shrink-0 text-xs tabular-nums">
+                                            {earmarkQueueSummary(earmarkQueue)}
+                                        </span>
+                                    )}
+                            </div>
                             <p className="text-muted-foreground mt-2 text-sm leading-6">
                                 {card.description}
                             </p>

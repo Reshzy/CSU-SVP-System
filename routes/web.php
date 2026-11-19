@@ -11,12 +11,16 @@ use App\Http\Controllers\Bac\MeetingController as BacMeetingController;
 use App\Http\Controllers\Bac\QuotationController as BacQuotationController;
 use App\Http\Controllers\Bac\SignatoryController as BacSignatoryController;
 use App\Http\Controllers\Budget\DepartmentBudgetController;
-use App\Http\Controllers\Budget\EarmarkController;
+use App\Http\Controllers\Budget\EarmarkAmendmentController;
+use App\Http\Controllers\Budget\EarmarkDocumentController;
+use App\Http\Controllers\Budget\EarmarkQueueController;
+use App\Http\Controllers\Budget\EarmarkReviewController;
 use App\Http\Controllers\Ceo\DepartmentController as CeoDepartmentController;
 use App\Http\Controllers\Ceo\DepartmentRequestController as CeoDepartmentRequestController;
 use App\Http\Controllers\Ceo\PurchaseRequestController as CeoPurchaseRequestController;
 use App\Http\Controllers\Ceo\UserIdProofController;
 use App\Http\Controllers\Ceo\UserManagementController;
+use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\DocumentController;
 use App\Http\Controllers\HealthController;
 use App\Http\Controllers\PpmpController;
@@ -48,7 +52,7 @@ Route::middleware('guest')->group(function () {
 });
 
 Route::middleware(['auth', 'verified', 'approved'])->group(function () {
-    Route::inertia('dashboard', 'dashboard')->name('dashboard');
+    Route::get('dashboard', DashboardController::class)->name('dashboard');
     Route::inertia('ui-kit', 'ui-kit')->name('ui-kit');
 
     Route::prefix('purchase-requests')->name('purchase-requests.')->group(function () {
@@ -246,16 +250,20 @@ Route::middleware(['auth', 'verified', 'approved'])->group(function () {
         Route::post('departments', [DepartmentBudgetController::class, 'store'])->name('store');
         Route::put('departments/{departmentBudget}', [DepartmentBudgetController::class, 'update'])->name('update');
 
-        Route::get('purchase-requests', [EarmarkController::class, 'index'])->name('purchase-requests.index');
-        Route::get('purchase-requests/{purchaseRequest}/edit', [EarmarkController::class, 'edit'])->name('purchase-requests.edit');
-        Route::put('purchase-requests/{purchaseRequest}', [EarmarkController::class, 'update'])
+        Route::get('purchase-requests', [EarmarkQueueController::class, 'index'])->name('purchase-requests.index');
+        Route::get('purchase-requests/{purchaseRequest}/edit', [EarmarkReviewController::class, 'edit'])->name('purchase-requests.edit');
+        Route::put('purchase-requests/{purchaseRequest}', [EarmarkReviewController::class, 'update'])
             ->middleware(HandlePrecognitiveRequests::class)
             ->name('purchase-requests.update');
-        Route::post('purchase-requests/{purchaseRequest}/reject', [EarmarkController::class, 'reject'])->name('purchase-requests.reject');
-        Route::patch('purchase-requests/{purchaseRequest}/amend-earmark', [EarmarkController::class, 'amend'])
+        Route::post('purchase-requests/{purchaseRequest}/reject', [EarmarkReviewController::class, 'reject'])->name('purchase-requests.reject');
+        Route::patch('purchase-requests/{purchaseRequest}/draft', [EarmarkReviewController::class, 'draft'])->name('purchase-requests.draft');
+        Route::get('purchase-requests/{purchaseRequest}/amend', [EarmarkAmendmentController::class, 'show'])->name('purchase-requests.amend');
+        Route::patch('purchase-requests/{purchaseRequest}/amend-earmark', [EarmarkAmendmentController::class, 'update'])
             ->middleware(HandlePrecognitiveRequests::class)
             ->name('purchase-requests.amend-earmark');
-        Route::get('purchase-requests/{purchaseRequest}/export-earmark', [EarmarkController::class, 'export'])->name('purchase-requests.export-earmark');
+        Route::get('purchase-requests/{purchaseRequest}/export-earmark', [EarmarkDocumentController::class, 'export'])->name('purchase-requests.export-earmark');
+        Route::post('purchase-requests/{purchaseRequest}/earmark-preview', [EarmarkDocumentController::class, 'preview'])->name('purchase-requests.earmark-preview');
+        Route::post('purchase-requests/{purchaseRequest}/earmark-draft-export', [EarmarkDocumentController::class, 'draftExport'])->name('purchase-requests.earmark-draft-export');
     });
 
     Route::middleware('role:Executive Officer')->prefix('ceo')->name('ceo.')->group(function () {

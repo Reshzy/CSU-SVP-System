@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Support\Earmark\FundingSource;
 use Database\Factories\PurchaseRequestFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Builder;
@@ -42,11 +43,16 @@ use Illuminate\Support\Carbon;
  * @property bool $has_ppmp
  * @property string|null $ppmp_reference
  * @property string|null $earmark_id
+ * @property Carbon|null $earmark_date
  * @property string|null $legal_basis
  * @property string|null $earmark_programs_activities
  * @property string|null $earmark_responsibility_center
  * @property Carbon|null $earmark_date_to
  * @property array<int, array<string, mixed>>|null $earmark_object_expenditures
+ * @property Carbon|null $earmark_approved_at
+ * @property int|null $earmark_approved_by
+ * @property Carbon|null $earmark_draft_saved_at
+ * @property int|null $earmark_draft_saved_by
  * @property string|null $resolution_number
  * @property string|null $rfq_number
  * @property int|null $replaces_pr_id
@@ -89,11 +95,16 @@ use Illuminate\Support\Carbon;
     'has_ppmp',
     'ppmp_reference',
     'earmark_id',
+    'earmark_date',
     'legal_basis',
     'earmark_programs_activities',
     'earmark_responsibility_center',
     'earmark_date_to',
     'earmark_object_expenditures',
+    'earmark_approved_at',
+    'earmark_approved_by',
+    'earmark_draft_saved_at',
+    'earmark_draft_saved_by',
     'resolution_number',
     'rfq_number',
     'replaces_pr_id',
@@ -309,12 +320,7 @@ class PurchaseRequest extends Model
      */
     public static function fundClusterOptions(): array
     {
-        return [
-            ['value' => '01', 'label' => '01 - Regular Agency Fund'],
-            ['value' => '05', 'label' => '05 - Off-Budgetary Funds'],
-            ['value' => '06', 'label' => '06 - Internally Generated Income (IGE)'],
-            ['value' => '07', 'label' => '07 - Trust Receipts'],
-        ];
+        return FundingSource::options();
     }
 
     /**
@@ -322,22 +328,23 @@ class PurchaseRequest extends Model
      */
     public static function fundClusterCodes(): array
     {
-        return array_column(self::fundClusterOptions(), 'value');
+        return FundingSource::codes();
     }
 
-    public static function formatFundingSourceFromFundCluster(?string $code): ?string
+    /**
+     * Display string for the fund, e.g. "Regular Agency Fund - General Fund (01)".
+     */
+    public static function formatFundingSourceFromFundCluster(?string $code, ?string $details = null): ?string
     {
-        if ($code === null || $code === '') {
-            return null;
-        }
+        return FundingSource::format($code, $details);
+    }
 
-        foreach (self::fundClusterOptions() as $option) {
-            if ($option['value'] === $code) {
-                return $option['label'];
-            }
-        }
-
-        return $code;
+    /**
+     * @return BelongsTo<User, $this>
+     */
+    public function earmarkApprovedBy(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'earmark_approved_by');
     }
 
     public function hasBeenThroughBac(): bool
@@ -451,7 +458,10 @@ class PurchaseRequest extends Model
             'is_archived' => 'boolean',
             'has_ppmp' => 'boolean',
             'date_needed' => 'date',
+            'earmark_date' => 'date',
             'earmark_date_to' => 'date',
+            'earmark_approved_at' => 'datetime',
+            'earmark_draft_saved_at' => 'datetime',
             'estimated_total' => 'decimal:2',
             'earmark_object_expenditures' => 'array',
             'procurement_method_set_at' => 'datetime',

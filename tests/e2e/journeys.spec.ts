@@ -22,10 +22,14 @@ test.describe.serial('Slice 9 journeys', () => {
         page,
     }) => {
         await page.goto('/');
-        await expect(page.getByRole('heading', { name: 'CagSU SVP Portal' })).toBeVisible();
+        await expect(
+            page.getByRole('heading', { name: 'CagSU SVP Portal' }),
+        ).toBeVisible();
         await page.getByRole('link', { name: 'Log in' }).first().click();
         await loginAs(page, users.dean);
-        await expect(page.getByRole('heading', { name: 'Work queues' })).toBeVisible();
+        await expect(
+            page.getByRole('heading', { name: 'Work queues' }),
+        ).toBeVisible();
     });
 
     test('happy path reaches bac evaluation', async ({ page }) => {
@@ -33,8 +37,13 @@ test.describe.serial('Slice 9 journeys', () => {
         await page.goto('/purchase-requests/create');
         await page.locator('#pr_title').fill('E2E office supplies');
         await page.locator('#purpose').fill('For classes this quarter');
-        await page.getByRole('searchbox', { name: 'Search table' }).fill('Ballpen');
-        await page.getByRole('row', { name: /Ballpen/ }).getByTestId('add-ppmp-item').click();
+        await page
+            .getByRole('searchbox', { name: 'Search table' })
+            .fill('Ballpen');
+        await page
+            .getByRole('row', { name: /Ballpen/ })
+            .getByTestId('add-ppmp-item')
+            .click();
         await expect(page.getByText('In request (1)')).toBeVisible();
         await page.getByRole('button', { name: 'Submit to Supply' }).click();
         await expect(page).toHaveURL(/\/purchase-requests\/\d+$/);
@@ -58,6 +67,11 @@ test.describe.serial('Slice 9 journeys', () => {
         await fillDateInput(page.locator('#earmark_date_to'), weekFromNow());
         await page.getByTestId('fund-cluster-select').click();
         await page.getByRole('option', { name: /Regular Agency Fund/ }).click();
+        await page.getByTestId('procurement-type-select').click();
+        await page
+            .getByRole('option', { name: 'Supplies / Materials' })
+            .click();
+        await page.locator('#remarks').fill('For office supplies');
         await page.getByRole('button', { name: 'Approve earmark' }).click();
         await expect(page).toHaveURL(/\/budget\/purchase-requests\/?$/);
 
@@ -72,29 +86,47 @@ test.describe.serial('Slice 9 journeys', () => {
         await loginAs(page, users.dean);
         await page.goto('/purchase-requests');
         await page.getByRole('link', { name: prNumber }).click();
-        await expect(page.getByTestId('pr-status')).toContainText('bac evaluation', {
-            ignoreCase: true,
-        });
+        await expect(page.getByTestId('pr-status')).toContainText(
+            'bac evaluation',
+            {
+                ignoreCase: true,
+            },
+        );
     });
 
     test('grouped AOQ then batch purchase orders', async ({ page }) => {
         await loginAs(page, users.secretariat);
         await page.goto('/bac/quotations');
-        await page.locator('tr', { hasText: groupedTitle }).getByRole('link').click();
+        await page
+            .locator('tr', { hasText: groupedTitle })
+            .getByRole('link')
+            .click();
         await page.getByRole('link', { name: 'Open AOQ' }).click();
         await page.getByTestId('generate-aoq-G1').click();
-        await expect(page.getByTestId('generate-aoq-G1')).toHaveText('Regenerate AOQ');
-        await expect(page.getByRole('link', { name: /Download/ }).first()).toBeVisible();
+        await expect(page.getByTestId('generate-aoq-G1')).toHaveText(
+            'Regenerate AOQ',
+        );
+        await expect(
+            page.getByRole('link', { name: /Download/ }).first(),
+        ).toBeVisible();
         await page.getByTestId('generate-aoq-G2').click();
-        await expect(page.getByTestId('generate-aoq-G2')).toHaveText('Regenerate AOQ');
+        await expect(page.getByTestId('generate-aoq-G2')).toHaveText(
+            'Regenerate AOQ',
+        );
 
         await logout(page);
         await loginAs(page, users.supply);
         await page.goto('/supply/purchase-orders');
         await openRowActionInRow(page, groupedTitle, 'Create PO');
-        await page.getByRole('link', { name: 'Create batch purchase orders' }).click();
-        await expect(page.getByLabel('Delivery date required').first()).not.toHaveValue('');
-        await page.getByRole('button', { name: 'Create purchase orders' }).click();
+        await page
+            .getByRole('link', { name: 'Create batch purchase orders' })
+            .click();
+        await expect(
+            page.getByLabel('Delivery date required').first(),
+        ).not.toHaveValue('');
+        await page
+            .getByRole('button', { name: 'Create purchase orders' })
+            .click();
         await expect(page).toHaveURL(/\/supply\/purchase-orders\/?$/);
         await expect(page.getByText(/PO-\d{4}-/).first()).toBeVisible();
     });
@@ -103,7 +135,9 @@ test.describe.serial('Slice 9 journeys', () => {
         await loginAs(page, users.dean);
         await page.goto('/reports/analytics');
         await expect(page.getByTestId('prs-created-chart')).toBeVisible();
-        await expect(page.locator('.recharts-responsive-container').first()).toBeVisible();
+        await expect(
+            page.locator('.recharts-responsive-container').first(),
+        ).toBeVisible();
 
         await page.goto('/reports/pr');
         const downloadPromise = page.waitForEvent('download');
@@ -125,14 +159,22 @@ test.describe.serial('Slice 9 journeys', () => {
         await page.locator('#phone').fill('078-111-0001');
         await page.locator('#address').fill('Sanchez Mira, Cagayan');
         await page.getByRole('button', { name: 'Register supplier' }).click();
-        await expect(page.getByRole('heading', { name: 'Register supplier' })).toBeVisible();
+        await expect(
+            page.getByRole('heading', { name: 'Register supplier' }),
+        ).toBeVisible();
 
         await logout(page);
         await loginAs(page, users.executive);
         await page.goto('/supply/suppliers');
-        await expect(page.getByText('E2E North Star Trading is pending verification')).toBeVisible();
+        await expect(
+            page.getByText('E2E North Star Trading is pending verification'),
+        ).toBeVisible();
         await page.getByRole('button', { name: 'Approve' }).first().click();
-        await expect(page.getByText('E2E North Star Trading is pending verification')).toHaveCount(0);
-        await expect(page.getByText('active', { exact: false }).first()).toBeVisible();
+        await expect(
+            page.getByText('E2E North Star Trading is pending verification'),
+        ).toHaveCount(0);
+        await expect(
+            page.getByText('active', { exact: false }).first(),
+        ).toBeVisible();
     });
 });

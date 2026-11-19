@@ -38,13 +38,16 @@ test('earmark approve moves the purchase request to ceo_approval', function () {
 
     $this->actingAs($this->budgetOfficer)
         ->put(route('budget.purchase-requests.update', $this->purchaseRequest), [
+            'approved_budget_total' => '500.00',
+            'procurement_type' => 'supplies_materials',
+            'remarks' => 'For office supplies',
             'legal_basis' => 'Section 86 of RA 9184',
             'fund_cluster_code' => '01',
             'earmark_programs_activities' => 'Instruction',
             'earmark_responsibility_center' => 'CICS',
             'earmark_date_to' => now()->addMonth()->toDateString(),
             'earmark_object_expenditures' => [
-                ['description' => 'Supplies', 'amount' => 500],
+                ['code' => '(5020301000)', 'description' => 'Supplies', 'amount' => 500],
             ],
         ])
         ->assertRedirect();
@@ -54,7 +57,7 @@ test('earmark approve moves the purchase request to ceo_approval', function () {
     expect($this->purchaseRequest->status)->toBe('ceo_approval')
         ->and($this->purchaseRequest->earmark_id)->toMatch('/^EM-\d{4}-\d{4}$/')
         ->and($this->purchaseRequest->fund_cluster_code)->toBe('01')
-        ->and($this->purchaseRequest->funding_source)->toBe('01 - Regular Agency Fund');
+        ->and($this->purchaseRequest->funding_source)->toBe('Regular Agency Fund (01)');
 
     expect(WorkflowApproval::query()
         ->where('purchase_request_id', $this->purchaseRequest->id)
@@ -101,6 +104,7 @@ test('earmark amend does not change workflow status', function () {
             'earmark_programs_activities' => 'Instruction',
             'earmark_responsibility_center' => 'CICS',
             'earmark_date_to' => now()->addMonth()->toDateString(),
+            'amendment_reason' => 'Corrected the legal basis',
         ])
         ->assertRedirect();
 
@@ -109,7 +113,7 @@ test('earmark amend does not change workflow status', function () {
     expect($this->purchaseRequest->status)->toBe('ceo_approval')
         ->and($this->purchaseRequest->legal_basis)->toBe('Amended basis')
         ->and($this->purchaseRequest->fund_cluster_code)->toBe('05')
-        ->and($this->purchaseRequest->funding_source)->toBe('05 - Off-Budgetary Funds');
+        ->and($this->purchaseRequest->funding_source)->toBe('Off-Budgetary Funds (05)');
 
     expect(PurchaseRequestActivity::query()
         ->where('purchase_request_id', $this->purchaseRequest->id)

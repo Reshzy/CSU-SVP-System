@@ -47,7 +47,10 @@ export const purchaseRequestItemSchema = z
             });
         }
 
-        if (item.estimated_unit_cost === undefined || item.estimated_unit_cost === null) {
+        if (
+            item.estimated_unit_cost === undefined ||
+            item.estimated_unit_cost === null
+        ) {
             context.addIssue({
                 code: 'custom',
                 message: 'Unit cost is required.',
@@ -63,30 +66,52 @@ export const purchaseRequestCreateSchema = z.object({
     items: z.array(purchaseRequestItemSchema).min(1, 'Add at least one item.'),
 });
 
+/** Client mirror of ApproveEarmarkRequest's required-field rules (the server stays the source of truth). */
 export const earmarkSchema = z.object({
-    legal_basis: z.string().min(1, 'Legal basis is required.'),
+    approved_budget_total: z
+        .string()
+        .trim()
+        .min(1, 'The approved budget total is required.')
+        .regex(
+            /^\d+(\.\d{1,2})?$/,
+            'Enter an amount with at most 2 decimal places.',
+        ),
+    legal_basis: z
+        .string()
+        .trim()
+        .min(1, 'The legal basis is required.')
+        .max(255),
     fund_cluster_code: z.enum(['01', '05', '06', '07'], {
-        error: 'Fund cluster is required.',
+        error: 'Select a fund cluster.',
     }),
+    procurement_type: z.enum(
+        [
+            'supplies_materials',
+            'equipment',
+            'infrastructure',
+            'services',
+            'consulting_services',
+        ],
+        { error: 'Select a procurement type.' },
+    ),
     earmark_programs_activities: z
         .string()
-        .min(1, 'Programs / activities is required.'),
+        .trim()
+        .min(1, 'The programs, projects and activities are required.'),
     earmark_responsibility_center: z
         .string()
-        .min(1, 'Responsibility center is required.'),
-    earmark_date_to: z.string().min(1, 'Earmark date is required.'),
-    current_step_notes: z.string().optional().nullable(),
-    earmark_object_expenditures: z
-        .array(
-            z.object({
-                description: z.string().optional().nullable(),
-                amount: z.number().optional().nullable(),
-            }),
-        )
-        .optional(),
+        .trim()
+        .min(1, 'The responsibility center is required.'),
+    earmark_date_to: z.string().min(1, 'The earmark end date is required.'),
+    remarks: z
+        .string()
+        .trim()
+        .min(1, 'Remarks are required to forward to CEO for approval.'),
 });
 
-export function zodIssuesToFormErrors(error: z.ZodError): Record<string, string> {
+export function zodIssuesToFormErrors(
+    error: z.ZodError,
+): Record<string, string> {
     const errors: Record<string, string> = {};
 
     for (const issue of error.issues) {
