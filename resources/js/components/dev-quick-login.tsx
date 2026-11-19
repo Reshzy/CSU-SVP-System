@@ -3,7 +3,11 @@ import { Search, Zap } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { KeyboardEvent } from 'react';
 import { store as quickLogin } from '@/actions/App/Http/Controllers/Auth/DevLoginController';
-import { Avatar, AvatarFallback } from '@/components/ui/avatar';
+import {
+    Avatar,
+    AvatarFallback,
+    AvatarImage,
+} from '@/components/ui/avatar';
 import { Badge } from '@/components/ui/badge';
 import { Input } from '@/components/ui/input';
 import {
@@ -23,6 +27,7 @@ export type QuickLoginUser = {
     email: string;
     role: string;
     department: string | null;
+    avatar: string;
 };
 
 const ALL_ROLES = '__all__';
@@ -264,6 +269,11 @@ export default function DevQuickLogin({ users }: { users: QuickLoginUser[] }) {
                                                     )}
                                                 >
                                                     <Avatar className="size-9">
+                                                        <AvatarImage
+                                                            src={user.avatar}
+                                                            alt=""
+                                                            loading="lazy"
+                                                        />
                                                         <AvatarFallback className="text-xs">
                                                             {getInitials(
                                                                 user.name,

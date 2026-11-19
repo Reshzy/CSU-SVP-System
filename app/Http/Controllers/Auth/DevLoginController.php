@@ -21,7 +21,7 @@ class DevLoginController extends Controller
     }
 
     /**
-     * @return list<array{id: int, name: string, email: string, role: string, department: string|null}>
+     * @return list<array{id: int, name: string, email: string, role: string, department: string|null, avatar: string}>
      */
     public static function accounts(): array
     {
@@ -45,6 +45,7 @@ class DevLoginController extends Controller
                 'email' => $user->email,
                 'role' => $user->getPrimarySVPRole(),
                 'department' => $user->department?->code,
+                'avatar' => $user->avatar,
             ])
             ->all();
     }

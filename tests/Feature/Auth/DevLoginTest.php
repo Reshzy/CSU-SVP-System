@@ -7,7 +7,6 @@ use Illuminate\Foundation\Http\Middleware\PreventRequestForgery;
  * POST tests that switch APP_ENV to local must disable CSRF: Laravel only
  * skips it while the environment is `testing`.
  */
-
 test('the login screen does not offer quick login outside local', function () {
     User::factory()->create();
 
@@ -33,6 +32,7 @@ test('the login screen lists approved users for quick login in local', function 
             ->where('quickLoginUsers.0.id', $approved->id)
             ->where('quickLoginUsers.0.email', $approved->email)
             ->where('quickLoginUsers.0.role', 'End User')
+            ->where('quickLoginUsers.0.avatar', $approved->avatar)
         );
 });
 
