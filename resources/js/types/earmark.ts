@@ -1,3 +1,6 @@
+import type { TimelineActivity } from '@/components/pr-timeline';
+import type { Paginated } from '@/types/pagination';
+
 /** Decimal string with two places, e.g. "48200.00". Never a JS float on the wire. */
 export type Money = string;
 
@@ -49,6 +52,40 @@ export type EarmarkAbilities = {
     export: boolean;
 };
 
+export type CodeSuggestion = {
+    code: string;
+    description: string | null;
+    uses: number;
+};
+
+/** Values used on earlier earmarks, most used first (deferred prop). */
+export type EarmarkSuggestions = {
+    codes: CodeSuggestion[];
+    legalBases: string[];
+    responsibilityCenters: string[];
+    fundDetails: Record<FundClusterCode, string[]>;
+};
+
+/** The requesting department's budget for the PR's fiscal year (deferred prop). */
+export type DepartmentBudgetSnapshot = {
+    fiscal_year: number;
+    exists: boolean;
+    allocated: Money;
+    utilized: Money;
+    reserved: Money;
+    committed: Money;
+    available: Money;
+    utilization_percent: number;
+    this_pr_reserved_amount: Money;
+};
+
+/** Response of the earmark-preview endpoint: the document's cell values. */
+export type EarmarkPreview = {
+    cells: Record<string, string | number | null>;
+    lines: { label: string; amount: number | null }[];
+    warnings: string[];
+};
+
 export type EarmarkWorkspaceProps = {
     mode: 'review' | 'amend';
     purchaseRequest: {
@@ -76,7 +113,41 @@ export type EarmarkWorkspaceProps = {
         fundDetailPresets: Record<FundClusterCode, string[]>;
         procurementTypes: { value: ProcurementType; label: string }[];
         earmarkStartDate: string;
+        /** Informational only; the real number is assigned on approval. */
+        nextEarmarkNumber: string | null;
     };
+    suggestions?: EarmarkSuggestions;
+    departmentBudget?: DepartmentBudgetSnapshot;
+    activities?: TimelineActivity[];
     approval: { approved_at: string; approved_by: string | null } | null;
+    /** Amend mode only; paginated by partial reload (`amendments_page`). */
+    amendments?: Paginated<AmendmentEntry>;
     can: EarmarkAbilities;
+};
+
+export type ScalarChange = {
+    field: string;
+    label: string;
+    type: 'scalar';
+    old: string | null;
+    new: string | null;
+};
+
+export type LinesChange = {
+    field: 'earmark_object_expenditures';
+    label: string;
+    type: 'lines';
+    old: ObjectOfExpenditureRow[];
+    new: ObjectOfExpenditureRow[];
+};
+
+export type AmendmentChange = ScalarChange | LinesChange;
+
+/** One logged amendment, as the history panel shows it. */
+export type AmendmentEntry = {
+    id: number;
+    created_at: string | null;
+    user: string | null;
+    reason: string | null;
+    changes: AmendmentChange[];
 };

@@ -42,7 +42,7 @@ it('renders the amend workspace with the amendment history', function () {
         ->get(route('budget.purchase-requests.amend', $purchaseRequest))
         ->assertOk()
         ->assertInertia(fn (Assert $page) => $page
-            ->component('budget/purchase-requests/edit')
+            ->component('budget/purchase-requests/workspace')
             ->where('mode', 'amend')
             ->where('can.amend', true)
             ->where('can.approve', false)
@@ -147,6 +147,26 @@ it('rejects an end date before the earmark date', function () {
 
     $this->actingAs(earmarkBudgetOfficer())
         ->patch(route('budget.purchase-requests.amend-earmark', $purchaseRequest), amendmentPayload($purchaseRequest, ['earmark_date_to' => '2026-11-09']))
+        ->assertSessionHasErrors(['earmark_date_to' => 'The earmark end date must be on or after the earmark date.']);
+});
+
+it('lets a legacy earmark without a stored date keep its past end date', function () {
+    $purchaseRequest = PurchaseRequest::factory()->earmarked()->create([
+        'earmark_date' => null,
+        'earmark_approved_at' => null,
+        'earmark_date_to' => today()->subMonth()->toDateString(),
+    ]);
+    $payload = amendmentPayload($purchaseRequest, ['legal_basis' => 'Changed']);
+
+    $this->actingAs(earmarkBudgetOfficer())
+        ->patch(route('budget.purchase-requests.amend-earmark', $purchaseRequest), $payload)
+        ->assertSessionHasNoErrors();
+
+    $this->actingAs(earmarkBudgetOfficer())
+        ->patch(route('budget.purchase-requests.amend-earmark', $purchaseRequest), [
+            ...$payload,
+            'earmark_date_to' => today()->subMonth()->subDay()->toDateString(),
+        ])
         ->assertSessionHasErrors(['earmark_date_to' => 'The earmark end date must be on or after the earmark date.']);
 });
 

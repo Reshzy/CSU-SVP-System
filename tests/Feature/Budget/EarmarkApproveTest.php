@@ -21,7 +21,7 @@ it('renders the review workspace with the request, items and options', function 
         ->get(route('budget.purchase-requests.edit', $purchaseRequest))
         ->assertOk()
         ->assertInertia(fn (Assert $page) => $page
-            ->component('budget/purchase-requests/edit')
+            ->component('budget/purchase-requests/workspace')
             ->where('mode', 'review')
             ->where('purchaseRequest.id', $purchaseRequest->id)
             ->where('purchaseRequest.estimated_total', '48200.00')

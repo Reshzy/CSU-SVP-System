@@ -1,0 +1,11 @@
+[
+    { "name": "regular agency fund", "code": "01", "details": null, "expected": "Regular Agency Fund (01)" },
+    { "name": "with details", "code": "01", "details": "General Fund - New General Appropriations", "expected": "Regular Agency Fund - General Fund - New General Appropriations (01)" },
+    { "name": "empty details", "code": "05", "details": "", "expected": "Off-Budgetary Funds (05)" },
+    { "name": "details with spaces", "code": "06", "details": "  Canteen  ", "expected": "Internally Generated Income (IGE) - Canteen (06)" },
+    { "name": "trust receipts", "code": "07", "details": null, "expected": "Trust Receipts (07)" },
+    { "name": "details ending in a code", "code": "05", "details": "Special Trust Fund (05)", "expected": "Off-Budgetary Funds - Special Trust Fund (05)" },
+    { "name": "details that are only a code", "code": "01", "details": "(01)", "expected": "Regular Agency Fund (01)" },
+    { "name": "no cluster", "code": null, "details": "General Fund", "expected": null },
+    { "name": "unknown cluster", "code": "99", "details": null, "expected": null }
+]

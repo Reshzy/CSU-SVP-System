@@ -9,6 +9,7 @@ use App\Services\PurchaseRequestActivityLogger;
 use App\Support\Earmark\EarmarkAttributes;
 use App\Support\Earmark\EarmarkSnapshot;
 use App\Support\Earmark\EarmarkStateConflict;
+use App\Support\Earmark\EarmarkSuggestions;
 use App\Support\Earmark\Money;
 use App\Support\Earmark\ObjectOfExpenditureNormalizer;
 use Illuminate\Support\Facades\DB;
@@ -30,6 +31,21 @@ class AmendEarmark
      * @throws EarmarkStateConflict when the earmark can no longer be amended
      */
     public function handle(PurchaseRequest $purchaseRequest, User $officer, array $input): array
+    {
+        $changed = $this->amend($purchaseRequest, $officer, $input);
+
+        if ($changed !== []) {
+            EarmarkSuggestions::forget();
+        }
+
+        return $changed;
+    }
+
+    /**
+     * @param  array<string, mixed>  $input
+     * @return list<string>
+     */
+    private function amend(PurchaseRequest $purchaseRequest, User $officer, array $input): array
     {
         return DB::transaction(function () use ($purchaseRequest, $officer, $input): array {
             $locked = PurchaseRequest::query()->whereKey($purchaseRequest->id)->lockForUpdate()->firstOrFail();

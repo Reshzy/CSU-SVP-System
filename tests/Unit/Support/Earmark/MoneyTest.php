@@ -24,3 +24,13 @@ test('formats centavos as a two-decimal string', function (int $centavos, string
     [0, '0.00'],
     [-1234, '-12.34'],
 ]);
+
+test('matches the shared fixture used by the client mirror', function (string $input, int $centavos) {
+    expect(Money::toCentavos($input))->toBe($centavos);
+})->with(function (): array {
+    $cases = json_decode((string) file_get_contents(dirname(__DIR__, 3).'/Fixtures/earmark/money.json'), true);
+
+    return collect($cases)->mapWithKeys(fn (array $case): array => [
+        $case['name'] => [$case['input'], $case['centavos']],
+    ])->all();
+});

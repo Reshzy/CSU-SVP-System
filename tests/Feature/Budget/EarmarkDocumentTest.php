@@ -122,6 +122,17 @@ it('downloads a watermarked draft without assigning an earmark number', function
         ->and($purchaseRequest->fresh()->earmark_id)->toBeNull();
 });
 
+it('answers an invalid draft export with a 422 when the client accepts JSON', function () {
+    $this->actingAs(earmarkBudgetOfficer())
+        ->post(
+            route('budget.purchase-requests.earmark-draft-export', earmarkPendingRequest()),
+            ['fund_cluster_code' => '99'],
+            ['Accept' => 'application/json, application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'],
+        )
+        ->assertUnprocessable()
+        ->assertJsonValidationErrors(['fund_cluster_code' => 'The selected fund cluster is invalid.']);
+});
+
 it('forbids the draft export once the request has left review', function () {
     $this->actingAs(earmarkBudgetOfficer())
         ->post(route('budget.purchase-requests.earmark-draft-export', PurchaseRequest::factory()->earmarked()->create()))

@@ -13,6 +13,7 @@ use App\Support\Earmark\EarmarkAttributes;
 use App\Support\Earmark\EarmarkNumber;
 use App\Support\Earmark\EarmarkSnapshot;
 use App\Support\Earmark\EarmarkStateConflict;
+use App\Support\Earmark\EarmarkSuggestions;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -71,6 +72,7 @@ class ApproveEarmark
         });
 
         DB::afterCommit(function () use ($approved): void {
+            EarmarkSuggestions::forget();
             $this->workflowRouter->createPendingForRole($approved, 'ceo_initial_approval', 'Executive Officer');
             $approved->requester?->notify(new PurchaseRequestStatusUpdated($approved, EarmarkPolicy::REVIEW_STATUS));
         });

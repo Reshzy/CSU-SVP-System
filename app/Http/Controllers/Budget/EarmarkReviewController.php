@@ -27,10 +27,12 @@ class EarmarkReviewController extends Controller
     {
         abort_unless($policy->review($request->user(), $purchaseRequest), 403);
 
-        return Inertia::render(
-            'budget/purchase-requests/edit',
-            (new EarmarkWorkspaceResource($purchaseRequest, 'review', $request->user()))->resolve($request),
-        );
+        $workspace = new EarmarkWorkspaceResource($purchaseRequest, 'review', $request->user());
+
+        return Inertia::render('budget/purchase-requests/workspace', [
+            ...$workspace->resolve($request),
+            ...$workspace->deferredProps(),
+        ]);
     }
 
     public function update(ApproveEarmarkRequest $request, PurchaseRequest $purchaseRequest, ApproveEarmark $approveEarmark): RedirectResponse

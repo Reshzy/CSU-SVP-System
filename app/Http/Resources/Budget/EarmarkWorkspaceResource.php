@@ -7,12 +7,16 @@ use App\Models\PurchaseRequest;
 use App\Models\PurchaseRequestItem;
 use App\Models\User;
 use App\Policies\EarmarkPolicy;
+use App\Support\Earmark\DepartmentBudgetSnapshot;
+use App\Support\Earmark\EarmarkSuggestions;
 use App\Support\Earmark\FundingSource;
 use App\Support\Earmark\Money;
 use App\Support\Earmark\ObjectOfExpenditureNormalizer;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 use Illuminate\Support\Collection;
+use Inertia\DeferProp;
+use Inertia\Inertia;
 
 /**
  * Page props for the earmark workspace (review and amend modes). Money is sent as
@@ -70,13 +74,35 @@ class EarmarkWorkspaceResource extends JsonResource
                 'fundClusters' => FundingSource::options(),
                 'fundDetailPresets' => FundingSource::presets(),
                 'procurementTypes' => ProcurementType::options(),
-                'earmarkStartDate' => ($purchaseRequest->earmark_date ?? today())->toDateString(),
+                'earmarkStartDate' => $purchaseRequest->earmarkStartDate()->toDateString(),
+                // Informational only: the real number is minted inside the approve transaction.
+                'nextEarmarkNumber' => $this->mode === 'review' ? PurchaseRequest::generateNextEarmarkId() : null,
             ],
             'approval' => $purchaseRequest->earmark_approved_at === null ? null : [
                 'approved_at' => $purchaseRequest->earmark_approved_at->toIso8601String(),
                 'approved_by' => $purchaseRequest->earmarkApprovedBy?->name,
             ],
             'can' => app(EarmarkPolicy::class)->abilities($this->viewer, $purchaseRequest),
+        ];
+    }
+
+    /**
+     * Rail data loaded after first paint, so the form never waits on aggregate queries.
+     *
+     * @return array{suggestions: DeferProp, departmentBudget: DeferProp, activities: DeferProp}
+     */
+    public function deferredProps(): array
+    {
+        /** @var PurchaseRequest $purchaseRequest */
+        $purchaseRequest = $this->resource;
+
+        return [
+            'suggestions' => Inertia::defer(fn (): array => EarmarkSuggestions::all()),
+            'departmentBudget' => Inertia::defer(fn (): array => DepartmentBudgetSnapshot::for($purchaseRequest)),
+            'activities' => Inertia::defer(fn () => $purchaseRequest->activities()
+                ->with('user:id,name')
+                ->latest('id')
+                ->get(['id', 'purchase_request_id', 'user_id', 'action', 'description', 'old_value', 'new_value', 'created_at'])),
         ];
     }
 

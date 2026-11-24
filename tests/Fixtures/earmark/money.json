@@ -1,0 +1,10 @@
+[
+    { "name": "whole pesos", "input": "48200", "centavos": 4820000 },
+    { "name": "thousands separator", "input": "48,200.5", "centavos": 4820050 },
+    { "name": "two decimals", "input": "0.30", "centavos": 30 },
+    { "name": "third decimal rounds half up", "input": "1.005", "centavos": 101 },
+    { "name": "third decimal rounds down", "input": "1.004", "centavos": 100 },
+    { "name": "empty", "input": "", "centavos": 0 },
+    { "name": "negative", "input": "-12.34", "centavos": -1234 },
+    { "name": "large amount", "input": "123456789.99", "centavos": 12345678999 }
+]

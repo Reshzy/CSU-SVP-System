@@ -62,17 +62,45 @@ test.describe.serial('Slice 9 journeys', () => {
         await loginAs(page, users.budget);
         await page.goto('/budget/purchase-requests');
         await page.getByRole('link', { name: prNumber }).click();
-        await page.locator('#earmark_programs_activities').fill('Instruction');
-        await page.locator('#earmark_responsibility_center').fill('CA');
-        await fillDateInput(page.locator('#earmark_date_to'), weekFromNow());
+
         await page.getByTestId('fund-cluster-select').click();
         await page.getByRole('option', { name: /Regular Agency Fund/ }).click();
-        await page.getByTestId('procurement-type-select').click();
+        await expect(
+            page.getByText(/Regular Agency Fund \(01\)/),
+        ).toBeVisible();
+        await page.getByRole('radio', { name: 'Supplies / Materials' }).check();
+
+        await page.locator('#ooe-0-code').fill('(5020301000)');
         await page
-            .getByRole('option', { name: 'Supplies / Materials' })
-            .click();
+            .locator('#ooe-0-description')
+            .fill('Office Supplies Expense');
+        await page.locator('#ooe-0-amount').fill('100');
+        await page.locator('#ooe-0-amount').press('Enter');
+        await expect(page.locator('#ooe-1-code')).toBeFocused();
+        await page.locator('#ooe-1-code').fill('(5020399000)');
+        await page
+            .locator('#ooe-1-description')
+            .fill('Other Supplies Expenses');
+        await page.locator('#ooe-1-amount').fill('50');
+        await page.locator('#approved_budget_total').fill('150');
+        await page.locator('#approved_budget_total').blur();
+        await expect(page.getByText('Totals match')).toBeVisible();
+
+        await fillDateInput(page.locator('#earmark_date_to'), weekFromNow());
+        await page.locator('#earmark_programs_activities').fill('Instruction');
+        await page.locator('#earmark_responsibility_center').fill('CA');
         await page.locator('#remarks').fill('For office supplies');
-        await page.getByRole('button', { name: 'Approve earmark' }).click();
+
+        await page
+            .getByRole('button', { name: /Approve & send to CEO/ })
+            .click();
+        const approveDialog = page.getByRole('alertdialog', {
+            name: 'Approve earmark and send to CEO',
+        });
+        await expect(approveDialog).toContainText('₱150.00');
+        await approveDialog
+            .getByRole('button', { name: 'Approve & send' })
+            .click();
         await expect(page).toHaveURL(/\/budget\/purchase-requests\/?$/);
 
         await logout(page);

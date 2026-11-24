@@ -1,18 +1,19 @@
 import type { FormDataKeys, FormDataType } from '@inertiajs/core';
 import { useForm } from '@inertiajs/react';
+import { jsonRequestHeaders } from '@/lib/xsrf';
 
 type HttpMethod = 'post' | 'put' | 'patch';
 
-function xsrfToken(): string {
-    const match = document.cookie.match(/(?:^|; )XSRF-TOKEN=([^;]+)/);
-
-    return match ? decodeURIComponent(match[1]) : '';
-}
+type PrecognitiveOptions<TForm> = {
+    /** Shapes the body sent for live validation (e.g. dropping client-only keys). */
+    payload?: (data: TForm) => unknown;
+};
 
 export function usePrecognitiveForm<TForm extends FormDataType<TForm>>(
     method: HttpMethod,
     url: string,
     initial: TForm,
+    options: PrecognitiveOptions<TForm> = {},
 ) {
     const form = useForm<TForm>(initial);
 
@@ -21,14 +22,13 @@ export function usePrecognitiveForm<TForm extends FormDataType<TForm>>(
             method: method.toUpperCase(),
             credentials: 'same-origin',
             headers: {
-                Accept: 'application/json',
-                'Content-Type': 'application/json',
+                ...jsonRequestHeaders(),
                 Precognition: 'true',
                 'Precognition-Validate-Only': field,
-                'X-Requested-With': 'XMLHttpRequest',
-                'X-XSRF-TOKEN': xsrfToken(),
             },
-            body: JSON.stringify(form.data),
+            body: JSON.stringify(
+                options.payload ? options.payload(form.data) : form.data,
+            ),
         })
             .then(async (response) => {
                 if (response.status === 422) {

@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Support\Earmark\FundingSource;
+use Carbon\CarbonInterface;
 use Database\Factories\PurchaseRequestFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Builder;
@@ -345,6 +346,25 @@ class PurchaseRequest extends Model
     public function earmarkApprovedBy(): BelongsTo
     {
         return $this->belongsTo(User::class, 'earmark_approved_by');
+    }
+
+    /**
+     * Lower bound for "valid until". Earmarks approved before the earmark date was stored
+     * have no known start, so their current end date (if already past) stays acceptable.
+     */
+    public function earmarkStartDate(): CarbonInterface
+    {
+        $start = $this->earmark_date ?? $this->earmark_approved_at;
+
+        if ($start !== null) {
+            return $start->copy()->startOfDay();
+        }
+
+        $today = today();
+
+        return $this->earmark_date_to !== null && $this->earmark_date_to->lessThan($today)
+            ? $this->earmark_date_to->copy()->startOfDay()
+            : $today;
     }
 
     public function hasBeenThroughBac(): bool

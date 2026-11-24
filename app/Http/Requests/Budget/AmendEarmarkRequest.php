@@ -86,14 +86,8 @@ class AmendEarmarkRequest extends FormRequest
     {
         $purchaseRequest = $this->route('purchaseRequest');
 
-        if ($purchaseRequest instanceof PurchaseRequest) {
-            $start = $purchaseRequest->earmark_date ?? $purchaseRequest->earmark_approved_at;
-
-            if ($start !== null) {
-                return $start->toDateString();
-            }
-        }
-
-        return today()->toDateString();
+        return $purchaseRequest instanceof PurchaseRequest
+            ? $purchaseRequest->earmarkStartDate()->toDateString()
+            : today()->toDateString();
     }
 }
