@@ -162,8 +162,8 @@ sequenceDiagram
 | `fund_cluster_code` | string(2), nullable | — | Budget | `01`, `05`, `06`, `07` |
 | `fund_details` | string(255), nullable | — | Budget | Free text, optional preset |
 | `funding_source` | string, nullable | — | calculated | `formatFundingSourceFromFundCluster()`; printed B10 |
-| `procurement_type` | enum, nullable | — | Budget | `supplies_materials`, `equipment`, `infrastructure`, `services`, `consulting_services` |
-| `pr_title` | string(255), nullable | — | Budget | Used **only** by the earmark export (B14) |
+| `procurement_type` | string, nullable | — | Budget | Free text typed by the Budget Office (presets: Supplies and Materials, Equipment, Infrastructure, Services, Consulting Services). Printed in capitals before the PR number (B14) |
+| `pr_title` | string(255), nullable | — | Requester | PR title from the request form. **Not** edited or printed by the earmark |
 | `legal_basis` | **string(255)**, nullable | — | Budget | Validation allows 500 chars (finding F-14) |
 | `earmark_programs_activities` | text, nullable | — | Budget | A16 |
 | `earmark_responsibility_center` | string(255), nullable | — | Budget | A17 |
@@ -252,8 +252,8 @@ Validation source: `app/Http/Requests/BudgetEarmarkRequest.php:23-41`. Persisten
 | 4 | `fund_cluster_code` → `fund_cluster_code` | Fund cluster | enum string | saved value or "Select Fund Cluster" | `nullable`, `in:01,05,06,07`, `required_with:fund_details` | No (yes if #5 given) | Clearing it clears #5 (client) | Editable (select) | via #6 → B10 |
 | 5 | `fund_details` → `fund_details` | Sub-fund description | string ≤ 255 | saved value | `nullable`, `string`, `max:255` | No | Input disabled (so not posted) while #4 is empty. Preset list: only `01` has one option: "General Fund - New General Appropriations - Specific Budget of National". Free text allowed for every cluster. | Editable (select + text) | via #6 → B10 |
 | 6 | — → `funding_source` | Display string of fund | string | live "Will be saved as: …" preview | — | — | `formatFundingSourceFromFundCluster(#4, #5)`. Returns `null` for unknown/empty cluster. | **Calculated (server)** | B10 |
-| 7 | `procurement_type` → `procurement_type` | Category of procurement | enum | saved value or "Select Type" | `required`, `in:supplies_materials,equipment,infrastructure,services,consulting_services` | **Yes** | Copied to replacement PRs by `AoqService.php:334` | Editable (select) | **Not printed** |
-| 8 | `pr_title` → `pr_title` | Optional title prefixed to the PR line | string ≤ 255 | saved value | `nullable`, `string`, `max:255` | No | — | Editable | B14 prefix |
+| 7 | `procurement_type` → `procurement_type` | Procurement type, e.g. "Supplies and Materials" or "Feeds" | string ≤ 100, whitespace collapsed | saved value | `required`, `string`, `max:100` | **Yes** | Copied to replacement PRs by `AoqService.php` | Editable (combobox + preset chips) | B14 prefix, in capitals |
+| 8 | — | (Removed: the earmark no longer edits `pr_title`; the procurement type is the B14 prefix) | — | — | — | — | — | — | — |
 | 9 | `legal_basis` → `legal_basis` | Legal authority (e.g. "Section 86 of RA 9184") | string | saved value | `nullable`, `string`, `max:500` (**column is 255**, F-14) | No | — | Editable | B11 |
 | 10 | `earmark_programs_activities` → same | Programs / projects / activities covered | text ≤ 1000 | saved value | `nullable`, `string`, `max:1000` | No | — | Editable (textarea) | A16 |
 | 11 | `earmark_responsibility_center` → same | Responsibility center (office) | string ≤ 255 | saved value | `nullable`, `string`, `max:255` | No | — | Editable | A17 |
@@ -314,7 +314,7 @@ Cell mapping: §6.
 | FR-A1 | Amend page: 404 without `earmark_id`. Save: 404 without `earmark_id`, **403 while `budget_office_review`**. The show page does **not** have the 403 check. | `BudgetEarmarkController.php:233`, `:254-255` |
 | FR-A2 | Allowed in every other status, including `rejected`, `cancelled`, `completed`. | — |
 | FR-A3 | Page: header with PR number and earmark ID, Export and Back buttons; summary; PR items; amend form; amendment history. | `amend.blade.php` |
-| FR-A4 | Amendable fields: OOE rows, fund cluster, fund details, legal basis, earmark date to, programs/activities, responsibility center, remarks. **Not** amendable: approved total (directly), procurement type, PR title, date needed. | `:257-279` |
+| FR-A4 | Amendable fields: OOE rows, fund cluster, fund details, legal basis, earmark date to, programs/activities, responsibility center, remarks. **Not** amendable: approved total (directly), procurement type, date needed. | `AmendEarmark.php` |
 | FR-A5 | Validation: same as approve for shared fields, but `earmark_date_to` has **no** `after_or_equal` rule, and `remarks` is `nullable`, `max:2000`. `fund_cluster_code` and `fund_details` are `sometimes`. | `:257-269` |
 | FR-A6 | Diff per scalar field (dates compared as `Y-m-d` strings). Only changed fields are written and logged. | `:286-304` |
 | FR-A7 | `funding_source` recomputed whenever cluster or details are submitted; logged only if the string changes. | `:307-318` |
@@ -333,7 +333,7 @@ Cell mapping: §6.
 | Funding source string | No/unknown cluster → `null`. Details trimmed and any trailing `(NN)` removed. Empty details → `"{Label} ({code})"`. Else `"{Label} - {details} ({code})"`. | `PurchaseRequest.php:465-485` (client duplicate: `edit.blade.php:186-199`, `amend.blade.php:163-176`) |
 | OOE normalization | Trim code/description; drop fully empty rows; empty strings → `null`; `[]` → `null`. | `BudgetEarmarkController.php:103-122`, `:325-349` |
 | OOE label in document | `code` + `. ` + `description`; code only; or description only. | `EarmarkExportService.php:164-172` |
-| PR info line (B14) | `[{pr_title}, ]PR. NO. {pr_no}[ DATED: {created m.d.Y}]`. If `pr_number` matches `PR-MMYY-####`, reformat to `PR.{created_at 'my'}.{####}`. | `EarmarkExportService.php:75-92` |
+| PR info line (B14) | `[{PROCUREMENT TYPE} ]PR. NO. {number}[ DATED: {created m.d.Y}]`, e.g. `SUPPLIES AND MATERIALS PR. NO. 1126.0001 DATED: 11.19.2026`. If `pr_number` matches `PR-MMYY-####`, it prints as `MMYY.####`. | `ProcurementTypes::purchaseRequestLine()` |
 | Approved total sync | Approve: none. Amend: total = OOE sum when OOE changed and sum > 0. | `BudgetEarmarkController.php:359-366` |
 | Money display | `₱` + `number_format(x, 2)` (comma thousands, 2 dp). | views |
 | Status display | `ucwords(str_replace('_', ' ', status))`; `rejected` is called **Deferred** in Budget copy. | `index.blade.php:151` |
@@ -553,9 +553,9 @@ Earmarked tab columns: Earmark # · PR # · Department · Status · Approved tot
 │  Fund cluster*      [ 01 · Regular Agency Fund       ▾ ]   │ │ Object of expenditures  48,200.00│ │
 │  Fund details       [ General Fund – New General … ▾✎]     │ │ Approved total          48,200.00│ │
 │  Prints as: Regular Agency Fund – General Fund … (01)     │ │ ✓ Totals match                   │ │
-│  Procurement type*  ( ) Supplies/Materials (•) Equipment   │ │ PR estimated total      48,200.00│ │
-│                     ( ) Infrastructure ( ) Services        │ │ Difference                   0.00│ │
-│                     ( ) Consulting services                │ └──────────────────────────────────┘ │
+│  Procurement type*  [ Supplies and Materials       ▾ ]     │ │ PR estimated total      48,200.00│ │
+│   (Supplies and Materials)(Equipment)(Infrastructure)…    │ │ Difference                   0.00│ │
+│  Printed under Remarks: SUPPLIES AND MATERIALS PR. NO. …  │ └──────────────────────────────────┘ │
 │                                                            │ ┌ DEPARTMENT BUDGET FY 2026 ────── ┐ │
 │ ② OBJECT OF EXPENDITURES                                   │ │ Allocated            1,200,000.00│ │
 │  ┌──────────────────┬─────────────────────────┬──────────┐ │ │ Committed              830,500.00│ │
@@ -575,7 +575,7 @@ Earmarked tab columns: Earmark # · PR # · Department · Status · Approved tot
 │  Programs/Projects/Activities                              │ │ …                                 │ │
 │  [ Instruction – laboratory operations              ]      │ └──────────────────────────────────┘ │
 │  Responsibility center [ College of Engineering    ▾ ]     │                                     │
-│  Title on earmark   [ optional                       ]     │                                     │
+│                                                            │                                     │
 │                                                            │                                     │
 │ ④ DECISION                                                 │                                     │
 │  Remarks for the CEO and the earmark*   [Use PR purpose]   │                                     │
@@ -605,7 +605,7 @@ Each section heading shows a status chip: *Complete* (all required valid), *Need
 
 **Fund details** — one shadcn `Combobox` (`Command` in a `Popover`) that accepts free text and suggests presets for the selected cluster plus the officer's recently used values for that cluster (derived from existing `fund_details` values on earmarked PRs; no new table). Disabled until a cluster is chosen; clearing the cluster clears it (`[EXISTING]` rule). Live "Prints as:" line shows the server formatting rule mirrored on the client. `[UX]`
 
-**Procurement type** — `RadioGroup` (5 options fit, one click, all visible). Pre-select the saved value; no default otherwise (`[EXISTING]`: required, no default). `[UX]`
+**Procurement type** — free-text combobox (presets plus types used on earlier earmarks) with one-click preset chips beneath it, then a live "Printed under Remarks" line showing the B14 text in capitals. Any text up to 100 characters is accepted (e.g. Feeds, Garden tools). Required on approval; no default. `[UX]`
 
 **OOE grid** — editable table, not a card per row.
 
@@ -628,7 +628,7 @@ Each section heading shows a status chip: *Complete* (all required valid), *Need
 
 **Programs/Projects/Activities** — auto-growing textarea, counter `n / 1000`. `[UX]`
 
-**Title on earmark** — text input, helper "Appears before the PR number on the earmark, e.g. 'Vehicle Acquisition, PR. NO. …'". (Replaces "Maps to cell B14", U-10.) `[UX]`
+**Title on earmark** — removed. The procurement type is what prints before the PR number. `[UX]`
 
 **Remarks** — textarea prefilled with saved remarks if any (U-19); **[Use PR purpose]** text button (single, labelled; replaces both copy buttons, U-11); if the field already has text, it asks "Replace current remarks?" with inline Undo. Counter `n / 2000`. Required; whitespace-only rejected inline. Helper: "Shown to the CEO and printed on the earmark." `[UX]`
 
@@ -747,7 +747,7 @@ Same component and layout, different mode. Differences:
 | Aspect | Amend mode | Tag |
 |---|---|---|
 | Header | "Earmark EM-1126-0042" with status badge of the PR and "Approved {date} by {name}". Amber notice: "Changes are logged. The request's workflow status is not affected." | `[EXISTING]` meaning, `[UX]` presentation |
-| Editable fields | Exactly FR-A4 (OOE, fund cluster, fund details, legal basis, valid until, programs/activities, responsibility center, remarks). Procurement type, PR title, approved total are read-only text. | `[EXISTING]` |
+| Editable fields | Exactly FR-A4 (OOE, fund cluster, fund details, legal basis, valid until, programs/activities, responsibility center, remarks). Procurement type and approved total are read-only text. | `[EXISTING]` |
 | Approved total | Read-only; shows the value that will result from the OOE sum (FR-A8 rule) with a note "Updates from the line total when lines change." | `[EXISTING]` |
 | Reason for amendment | New required field, **not printed**, stored in the activity log only. Remarks field keeps its meaning (printed remarks). | `[LOGIC-CHANGE]` LC-4 |
 | Changes panel | Before saving, the action bar shows "3 fields changed · Review changes". *Review changes* opens a side sheet with a field-by-field before/after list; OOE shown as a line table with added (+), removed (−), changed (~) markers and text labels, not colour alone. | `[UX]` |
@@ -874,8 +874,7 @@ export interface EarmarkFormData {
   earmark_date_to: string | null;      // Y-m-d
   fund_cluster_code: FundClusterCode | null;
   fund_details: string | null;
-  procurement_type: ProcurementType | null;
-  pr_title: string | null;
+  procurement_type: string | null;    // free text, printed in capitals
   legal_basis: string | null;
   earmark_programs_activities: string | null;
   earmark_responsibility_center: string | null;

@@ -57,7 +57,7 @@ class AmendEarmark
             $before = EarmarkSnapshot::of($locked);
             $reason = trim((string) ($input['amendment_reason'] ?? ''));
             $attributes = EarmarkAttributes::fromInput($locked, $input);
-            unset($attributes['procurement_type'], $attributes['pr_title'], $attributes['estimated_total']);
+            unset($attributes['procurement_type'], $attributes['estimated_total']);
 
             $locked->fill($attributes);
 

@@ -23,7 +23,7 @@ it('exports the approved earmark into the template', function () {
         'earmark_id' => 'EM-1126-0042',
         'earmark_date' => '2026-11-19',
         'earmark_date_to' => '2026-12-31',
-        'pr_title' => 'Lab supplies',
+        'procurement_type' => 'Supplies and Materials',
         'pr_number' => 'PR-1126-0031',
         'created_at' => '2026-11-03 09:00:00',
         'earmark_object_expenditures' => [
@@ -42,7 +42,7 @@ it('exports the approved earmark into the template', function () {
     expect($sheet->getCell('A6')->getValue())->toBe('EARMARK NO. EM-1126-0042')
         ->and($sheet->getCell('A7')->getValue())->toBe('Dated: November 19, 2026 to December 31, 2026')
         ->and($sheet->getCell('B10')->getValue())->toBe('Regular Agency Fund (01)')
-        ->and($sheet->getCell('B14')->getValue())->toBe('Lab supplies, PR. NO. PR.1126.0031 DATED: 11.03.2026')
+        ->and($sheet->getCell('B14')->getValue())->toBe('SUPPLIES AND MATERIALS PR. NO. 1126.0031 DATED: 11.03.2026')
         ->and($sheet->getCell('A19')->getValue())->toBe('(5020301000). Office Supplies Expense')
         ->and($sheet->getCell('C19')->getValue())->toEqual(300)
         ->and($sheet->getCell('A20')->getValue())->toBe('(5020399000). Other Supplies Expenses')
@@ -80,6 +80,7 @@ it('previews unsaved values without writing anything', function () {
     $this->actingAs(earmarkBudgetOfficer())
         ->postJson(route('budget.purchase-requests.earmark-preview', $purchaseRequest), [
             'fund_cluster_code' => '06',
+            'procurement_type' => 'Garden tools',
             'legal_basis' => 'Section 86 of RA 9184',
             'approved_budget_total' => '48200',
             'earmark_object_expenditures' => [['code' => '(5020301000)', 'description' => 'Office Supplies Expense', 'amount' => '48200']],
@@ -88,6 +89,7 @@ it('previews unsaved values without writing anything', function () {
         ->assertJsonPath('cells.A6', 'EARMARK NO. DRAFT — NOT AN APPROVED EARMARK')
         ->assertJsonPath('cells.B10', 'Internally Generated Income (IGE) (06)')
         ->assertJsonPath('cells.B11', 'Section 86 of RA 9184')
+        ->assertJsonPath('cells.B14', fn (string $line): bool => str_starts_with($line, 'GARDEN TOOLS PR. NO. '))
         ->assertJsonPath('lines.0.label', '(5020301000). Office Supplies Expense')
         ->assertJsonPath('warnings', []);
 
@@ -95,6 +97,7 @@ it('previews unsaved values without writing anything', function () {
 
     expect($purchaseRequest->earmark_id)->toBeNull()
         ->and($purchaseRequest->fund_cluster_code)->toBe('01')
+        ->and($purchaseRequest->procurement_type)->toBeNull()
         ->and(PurchaseRequestActivity::query()->count())->toBe($activityCount);
 });
 

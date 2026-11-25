@@ -2,10 +2,10 @@
 
 namespace App\Concerns;
 
-use App\Enums\ProcurementType;
 use App\Support\Earmark\FundingSource;
 use App\Support\Earmark\Money;
 use App\Support\Earmark\ObjectOfExpenditureNormalizer;
+use App\Support\Earmark\ProcurementTypes;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\Validator;
 
@@ -40,7 +40,7 @@ trait ValidatesEarmarkFields
      */
     protected function procurementTypeRule(bool $required): array
     {
-        return [$required ? 'required' : 'nullable', Rule::enum(ProcurementType::class)];
+        return [$required ? 'required' : 'nullable', 'string', 'max:'.ProcurementTypes::MAX_LENGTH];
     }
 
     /**
@@ -56,8 +56,8 @@ trait ValidatesEarmarkFields
             'approved_budget_total.decimal' => 'The approved budget total can have at most 2 decimal places.',
             'fund_cluster_code.required' => 'Select a fund cluster.',
             'fund_cluster_code.in' => 'The selected fund cluster is invalid.',
-            'procurement_type.required' => 'Select a procurement type.',
-            'procurement_type.enum' => 'The selected procurement type is invalid.',
+            'procurement_type.required' => 'Pick or type a procurement type.',
+            'procurement_type.max' => 'The procurement type may not be longer than '.ProcurementTypes::MAX_LENGTH.' characters.',
             'legal_basis.required' => 'The legal basis is required.',
             'legal_basis.max' => 'The legal basis may not be longer than 255 characters.',
             'earmark_programs_activities.required' => 'The programs, projects and activities are required.',

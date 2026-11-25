@@ -27,7 +27,8 @@ class EarmarkSuggestions
      *     codes: list<array{code: string, description: string|null, uses: int}>,
      *     legalBases: list<string>,
      *     responsibilityCenters: list<string>,
-     *     fundDetails: array<string, list<string>>
+     *     fundDetails: array<string, list<string>>,
+     *     procurementTypes: list<string>
      * }
      */
     public static function all(): array
@@ -48,7 +49,8 @@ class EarmarkSuggestions
      *     codes: list<array{code: string, description: string|null, uses: int}>,
      *     legalBases: list<string>,
      *     responsibilityCenters: list<string>,
-     *     fundDetails: array<string, list<string>>
+     *     fundDetails: array<string, list<string>>,
+     *     procurementTypes: list<string>
      * }
      */
     private static function build(): array
@@ -57,13 +59,15 @@ class EarmarkSuggestions
             ->whereNotNull('earmark_id')
             ->latest('id')
             ->limit(self::SAMPLE_SIZE)
-            ->get(['id', 'earmark_object_expenditures', 'legal_basis', 'earmark_responsibility_center', 'fund_cluster_code', 'fund_details']);
+            ->get(['id', 'earmark_object_expenditures', 'legal_basis', 'earmark_responsibility_center', 'fund_cluster_code', 'fund_details', 'procurement_type']);
 
         /** @var array<string, array{code: string, description: string|null, uses: int}> $codes */
         $codes = [];
         $legalBases = [];
         $responsibilityCenters = [];
         $fundDetails = array_fill_keys(FundingSource::codes(), []);
+        /** @var array<string, array{value: string, uses: int}> $procurementTypes */
+        $procurementTypes = [];
 
         foreach ($requests as $purchaseRequest) {
             foreach (ObjectOfExpenditureNormalizer::normalize($purchaseRequest->earmark_object_expenditures) ?? [] as $line) {
@@ -80,6 +84,15 @@ class EarmarkSuggestions
             self::count($legalBases, $purchaseRequest->legal_basis);
             self::count($responsibilityCenters, $purchaseRequest->earmark_responsibility_center);
 
+            // Grouped case-insensitively; requests are read newest first, so the latest spelling wins.
+            $procurementType = ProcurementTypes::normalize($purchaseRequest->procurement_type);
+
+            if ($procurementType !== null) {
+                $key = mb_strtolower($procurementType);
+                $procurementTypes[$key] ??= ['value' => $procurementType, 'uses' => 0];
+                $procurementTypes[$key]['uses']++;
+            }
+
             if (array_key_exists((string) $purchaseRequest->fund_cluster_code, $fundDetails)) {
                 self::count($fundDetails[$purchaseRequest->fund_cluster_code], $purchaseRequest->fund_details);
             }
@@ -93,6 +106,7 @@ class EarmarkSuggestions
             'legalBases' => self::ranked($legalBases),
             'responsibilityCenters' => self::ranked($responsibilityCenters),
             'fundDetails' => array_map(fn (array $counts): array => self::ranked($counts), $fundDetails),
+            'procurementTypes' => self::ranked(array_column($procurementTypes, 'uses', 'value')),
         ];
     }
 

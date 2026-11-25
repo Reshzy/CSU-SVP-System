@@ -18,13 +18,8 @@ export type EarmarkMode = 'review' | 'amend';
 
 const FUND_CLUSTERS = ['01', '05', '06', '07'] as const;
 
-const PROCUREMENT_TYPES = [
-    'supplies_materials',
-    'equipment',
-    'infrastructure',
-    'services',
-    'consulting_services',
-] as const;
+/** Mirror of `ProcurementTypes::MAX_LENGTH`. */
+export const PROCUREMENT_TYPE_MAX_LENGTH = 100;
 
 function text(
     required: string | null,
@@ -125,15 +120,12 @@ export function earmarkSchema(mode: EarmarkMode, earmarkStartDate: string) {
                 'Fund details may not be longer than 255 characters.',
             ),
             procurement_type: isReview
-                ? z.enum(PROCUREMENT_TYPES, {
-                      error: 'Select a procurement type.',
-                  })
+                ? text(
+                      'Pick or type a procurement type.',
+                      PROCUREMENT_TYPE_MAX_LENGTH,
+                      `The procurement type may not be longer than ${PROCUREMENT_TYPE_MAX_LENGTH} characters.`,
+                  )
                 : z.string().nullable(),
-            pr_title: text(
-                null,
-                255,
-                'The title may not be longer than 255 characters.',
-            ),
             legal_basis: text(
                 'The legal basis is required.',
                 255,

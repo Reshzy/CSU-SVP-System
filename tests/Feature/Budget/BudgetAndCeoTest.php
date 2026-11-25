@@ -39,7 +39,7 @@ test('earmark approve moves the purchase request to ceo_approval', function () {
     $this->actingAs($this->budgetOfficer)
         ->put(route('budget.purchase-requests.update', $this->purchaseRequest), [
             'approved_budget_total' => '500.00',
-            'procurement_type' => 'supplies_materials',
+            'procurement_type' => 'Supplies and Materials',
             'remarks' => 'For office supplies',
             'legal_basis' => 'Section 86 of RA 9184',
             'fund_cluster_code' => '01',

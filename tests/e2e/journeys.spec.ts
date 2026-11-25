@@ -68,7 +68,9 @@ test.describe.serial('Slice 9 journeys', () => {
         await expect(
             page.getByText(/Regular Agency Fund \(01\)/),
         ).toBeVisible();
-        await page.getByRole('radio', { name: 'Supplies / Materials' }).check();
+        await page
+            .getByRole('button', { name: 'Supplies and Materials' })
+            .click();
 
         await page.locator('#ooe-0-code').fill('(5020301000)');
         await page

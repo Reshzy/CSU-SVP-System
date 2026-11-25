@@ -20,7 +20,6 @@ const FIELDS: Record<string, { label: string; section: SectionKey }> = {
         label: 'Responsibility center',
         section: 'details',
     },
-    pr_title: { label: 'Title on earmark', section: 'details' },
     remarks: { label: 'Remarks', section: 'decision' },
     amendment_reason: { label: 'Reason for amendment', section: 'decision' },
 };

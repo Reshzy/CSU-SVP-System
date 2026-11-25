@@ -36,7 +36,7 @@ function quickPicks(start: string): { label: string; value: string }[] {
     ];
 }
 
-/** ③ Header text of the document: validity, legal basis, programs, responsibility center, title. */
+/** ③ Header text of the document: validity, legal basis, programs and responsibility center. */
 export function EarmarkDetailsSection() {
     const {
         mode,
@@ -183,33 +183,6 @@ export function EarmarkDetailsSection() {
                     )}
                 />
             </Field>
-
-            {mode === 'review' ? (
-                <Field
-                    id="pr_title"
-                    label="Title on earmark"
-                    hint={`Optional. Appears before the PR number on the earmark, e.g. “Vehicle Acquisition, PR. NO. …”.`}
-                    error={errors.pr_title}
-                >
-                    <Input
-                        id="pr_title"
-                        disabled={readOnly}
-                        value={data.pr_title ?? ''}
-                        onChange={(event) =>
-                            setField('pr_title', event.target.value)
-                        }
-                        onBlur={() => touch('pr_title')}
-                        {...fieldAria('pr_title', errors.pr_title, true)}
-                    />
-                </Field>
-            ) : (
-                <div className="grid gap-1 text-sm">
-                    <span className="font-medium">Title on earmark</span>
-                    <span className="text-muted-foreground">
-                        {data.pr_title || 'None'}
-                    </span>
-                </div>
-            )}
         </>
     );
 }

@@ -63,7 +63,7 @@ const DEFAULT_LEGAL_BASIS = 'Section 86 of RA 9184';
 /** Top-level fields that get live server (Precognition) validation on blur. */
 const PRECOGNITIVE_FIELDS = new Set<string>([
     'fund_details',
-    'pr_title',
+    'procurement_type',
     'legal_basis',
     'earmark_programs_activities',
     'earmark_responsibility_center',
@@ -76,7 +76,8 @@ const SECTIONS: { key: SectionKey; title: string; description: string }[] = [
     {
         key: 'funding',
         title: 'Funding',
-        description: 'Which fund the earmark is charged to.',
+        description:
+            'Which fund the earmark is charged to and what is procured.',
     },
     {
         key: 'ooe',

@@ -28,7 +28,6 @@ class SaveEarmarkDraftRequest extends FormRequest
             'fund_cluster_code' => $this->fundClusterRule(required: false),
             'fund_details' => ['nullable', 'string', 'max:255'],
             'procurement_type' => $this->procurementTypeRule(required: false),
-            'pr_title' => ['nullable', 'string', 'max:255'],
             'legal_basis' => ['nullable', 'string', 'max:255'],
             'earmark_programs_activities' => ['nullable', 'string', 'max:1000'],
             'earmark_responsibility_center' => ['nullable', 'string', 'max:255'],

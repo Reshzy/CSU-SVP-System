@@ -18,8 +18,6 @@ class EarmarkAttributes
     private const TEXT_FIELDS = [
         'fund_cluster_code',
         'fund_details',
-        'procurement_type',
-        'pr_title',
         'legal_basis',
         'earmark_programs_activities',
         'earmark_responsibility_center',
@@ -40,6 +38,10 @@ class EarmarkAttributes
             if (array_key_exists($field, $input)) {
                 $attributes[$field] = self::clean($input[$field]);
             }
+        }
+
+        if (array_key_exists('procurement_type', $input)) {
+            $attributes['procurement_type'] = ProcurementTypes::normalize($input['procurement_type']);
         }
 
         if (array_key_exists('fund_cluster_code', $attributes) && $attributes['fund_cluster_code'] === null) {

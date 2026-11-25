@@ -6,13 +6,6 @@ export type Money = string;
 
 export type FundClusterCode = '01' | '05' | '06' | '07';
 
-export type ProcurementType =
-    | 'supplies_materials'
-    | 'equipment'
-    | 'infrastructure'
-    | 'services'
-    | 'consulting_services';
-
 export type ObjectOfExpenditureRow = {
     code: string | null;
     description: string | null;
@@ -24,8 +17,8 @@ export type EarmarkFormData = {
     earmark_date_to: string | null;
     fund_cluster_code: FundClusterCode | null;
     fund_details: string | null;
-    procurement_type: ProcurementType | null;
-    pr_title: string | null;
+    /** Free text, e.g. "Supplies and Materials" or "Feeds"; printed in capitals. */
+    procurement_type: string | null;
     legal_basis: string | null;
     earmark_programs_activities: string | null;
     earmark_responsibility_center: string | null;
@@ -64,6 +57,7 @@ export type EarmarkSuggestions = {
     legalBases: string[];
     responsibilityCenters: string[];
     fundDetails: Record<FundClusterCode, string[]>;
+    procurementTypes: string[];
 };
 
 /** The requesting department's budget for the PR's fiscal year (deferred prop). */
@@ -98,7 +92,7 @@ export type EarmarkWorkspaceProps = {
         status_updated_at: string | null;
         created_at: string | null;
         purpose: string | null;
-        procurement_type: ProcurementType | null;
+        procurement_type: string | null;
         estimated_total: Money;
         items_total: Money;
         earmark_date: string | null;
@@ -111,7 +105,8 @@ export type EarmarkWorkspaceProps = {
     options: {
         fundClusters: { value: FundClusterCode; label: string }[];
         fundDetailPresets: Record<FundClusterCode, string[]>;
-        procurementTypes: { value: ProcurementType; label: string }[];
+        /** Quick-pick presets; any text is accepted. */
+        procurementTypes: string[];
         earmarkStartDate: string;
         /** Informational only; the real number is assigned on approval. */
         nextEarmarkNumber: string | null;

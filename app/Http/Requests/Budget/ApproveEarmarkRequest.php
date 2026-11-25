@@ -27,7 +27,6 @@ class ApproveEarmarkRequest extends FormRequest
             'fund_cluster_code' => $this->fundClusterRule(required: true),
             'fund_details' => ['nullable', 'string', 'max:255'],
             'procurement_type' => $this->procurementTypeRule(required: true),
-            'pr_title' => ['nullable', 'string', 'max:255'],
             'legal_basis' => ['required', 'string', 'max:255'],
             'earmark_programs_activities' => ['required', 'string', 'max:1000'],
             'earmark_responsibility_center' => ['required', 'string', 'max:255'],

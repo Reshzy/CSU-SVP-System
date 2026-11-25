@@ -6,6 +6,7 @@ use App\Models\PurchaseRequest;
 use App\Support\Earmark\EarmarkAttributes;
 use App\Support\Earmark\Money;
 use App\Support\Earmark\ObjectOfExpenditureNormalizer;
+use App\Support\Earmark\ProcurementTypes;
 use Illuminate\Support\Carbon;
 
 /**
@@ -46,7 +47,7 @@ class EarmarkCellMap
             'B11' => $source->legal_basis,
             'B12' => $source->requester?->name,
             'B13' => $source->current_step_notes,
-            'B14' => self::purchaseRequestLine($source),
+            'B14' => ProcurementTypes::purchaseRequestLine($source->procurement_type, $source->pr_number, $source->created_at),
             'A16' => 'Programs / Projects / Activities :    '.($source->earmark_programs_activities ?? ''),
             'A17' => '                  Responsibility Center :   '.($source->earmark_responsibility_center ?? ''),
         ];
@@ -125,25 +126,5 @@ class EarmarkCellMap
         }
 
         return $line;
-    }
-
-    /**
-     * "[{title}, ]PR. NO. {number}[ DATED: {m.d.Y}]", with PR-MMYY-#### shown as PR.MMYY.####.
-     */
-    private static function purchaseRequestLine(PurchaseRequest $source): string
-    {
-        $number = (string) $source->pr_number;
-
-        if (preg_match('/^PR-\d{4}-(\d{4})$/', $number, $matches) === 1 && $source->created_at !== null) {
-            $number = 'PR.'.$source->created_at->format('my').'.'.$matches[1];
-        }
-
-        $line = 'PR. NO. '.$number;
-
-        if ($source->created_at !== null) {
-            $line .= ' DATED: '.$source->created_at->format('m.d.Y');
-        }
-
-        return filled($source->pr_title) ? "{$source->pr_title}, {$line}" : $line;
     }
 }

@@ -67,7 +67,7 @@ class PurchaseRequestFactory extends Factory
             'fund_cluster_code' => '01',
             'fund_details' => null,
             'funding_source' => PurchaseRequest::formatFundingSourceFromFundCluster('01'),
-            'procurement_type' => 'supplies_materials',
+            'procurement_type' => 'Supplies and Materials',
             'legal_basis' => 'Section 86 of RA 9184',
             'earmark_programs_activities' => 'Instruction',
             'earmark_responsibility_center' => 'CICS',

@@ -41,7 +41,6 @@ class EarmarkSnapshot
             'fund_details' => $purchaseRequest->fund_details,
             'funding_source' => $purchaseRequest->funding_source,
             'procurement_type' => $purchaseRequest->procurement_type,
-            'pr_title' => $purchaseRequest->pr_title,
             'legal_basis' => $purchaseRequest->legal_basis,
             'earmark_programs_activities' => $purchaseRequest->earmark_programs_activities,
             'earmark_responsibility_center' => $purchaseRequest->earmark_responsibility_center,

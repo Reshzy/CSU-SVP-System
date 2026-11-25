@@ -27,7 +27,7 @@ it('renders the review workspace with the request, items and options', function 
             ->where('purchaseRequest.estimated_total', '48200.00')
             ->where('form.approved_budget_total', '48200.00')
             ->has('options.fundClusters', 4)
-            ->has('options.procurementTypes', 5)
+            ->where('options.procurementTypes', ['Supplies and Materials', 'Equipment', 'Infrastructure', 'Services', 'Consulting Services'])
             ->where('can.approve', true)
             ->where('can.amend', false));
 });
@@ -59,7 +59,7 @@ it('approves the earmark, stores the values and forwards the request to the CEO'
         ->and($purchaseRequest->earmark_approved_by)->toBe($officer->id)
         ->and($purchaseRequest->estimated_total)->toBe('48200.00')
         ->and($purchaseRequest->funding_source)->toBe('Regular Agency Fund - General Fund (01)')
-        ->and($purchaseRequest->procurement_type)->toBe('supplies_materials')
+        ->and($purchaseRequest->procurement_type)->toBe('Supplies and Materials')
         ->and($purchaseRequest->current_step_notes)->toBe('For laboratory supplies of Chem 101')
         ->and($purchaseRequest->earmark_object_expenditures)->toBe([
             ['code' => '(5020301000)', 'description' => 'Office Supplies Expense', 'amount' => '30000.00'],
@@ -146,7 +146,7 @@ it('rejects an approval with missing required fields', function () {
         ->assertSessionHasErrors([
             'approved_budget_total' => 'The approved budget total is required.',
             'fund_cluster_code' => 'Select a fund cluster.',
-            'procurement_type' => 'Select a procurement type.',
+            'procurement_type' => 'Pick or type a procurement type.',
             'legal_basis' => 'The legal basis is required.',
             'earmark_programs_activities' => 'The programs, projects and activities are required.',
             'earmark_responsibility_center' => 'The responsibility center is required.',
@@ -182,6 +182,16 @@ it('accepts any positive approved total when no line has an amount', function ()
     expect($purchaseRequest->fresh()->estimated_total)->toBe('12500.50');
 });
 
+it('stores a typed procurement type with its spacing cleaned up', function () {
+    $purchaseRequest = earmarkPendingRequest();
+
+    $this->actingAs(earmarkBudgetOfficer())
+        ->put(route('budget.purchase-requests.update', $purchaseRequest), validApprovalPayload(['procurement_type' => '  Garden   tools ']))
+        ->assertSessionHasNoErrors();
+
+    expect($purchaseRequest->fresh()->procurement_type)->toBe('Garden tools');
+});
+
 it('rejects invalid approval values', function (array $overrides, string $field, string $message) {
     $this->actingAs(earmarkBudgetOfficer())
         ->put(route('budget.purchase-requests.update', earmarkPendingRequest()), validApprovalPayload($overrides))
@@ -192,7 +202,7 @@ it('rejects invalid approval values', function (array $overrides, string $field,
     'negative line amount' => [['earmark_object_expenditures' => [['code' => 'A', 'description' => 'B', 'amount' => '-5']]], 'earmark_object_expenditures.0.amount', 'Line 1: amount must be a number of 0 or more.'],
     'legal basis over 255' => [['legal_basis' => str_repeat('a', 256)], 'legal_basis', 'The legal basis may not be longer than 255 characters.'],
     'end date in the past' => [['earmark_date_to' => now()->subDay()->toDateString()], 'earmark_date_to', 'The earmark end date must be on or after the earmark date.'],
-    'unknown procurement type' => [['procurement_type' => 'vehicles'], 'procurement_type', 'The selected procurement type is invalid.'],
+    'procurement type over 100' => [['procurement_type' => str_repeat('a', 101)], 'procurement_type', 'The procurement type may not be longer than 100 characters.'],
 ]);
 
 it('redirects with a conflict message when the request was already deferred', function () {

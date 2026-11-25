@@ -2,7 +2,6 @@
 
 namespace App\Http\Resources\Budget;
 
-use App\Enums\ProcurementType;
 use App\Models\PurchaseRequest;
 use App\Models\PurchaseRequestItem;
 use App\Models\User;
@@ -12,6 +11,7 @@ use App\Support\Earmark\EarmarkSuggestions;
 use App\Support\Earmark\FundingSource;
 use App\Support\Earmark\Money;
 use App\Support\Earmark\ObjectOfExpenditureNormalizer;
+use App\Support\Earmark\ProcurementTypes;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 use Illuminate\Support\Collection;
@@ -73,7 +73,7 @@ class EarmarkWorkspaceResource extends JsonResource
             'options' => [
                 'fundClusters' => FundingSource::options(),
                 'fundDetailPresets' => FundingSource::presets(),
-                'procurementTypes' => ProcurementType::options(),
+                'procurementTypes' => ProcurementTypes::presets(),
                 'earmarkStartDate' => $purchaseRequest->earmarkStartDate()->toDateString(),
                 // Informational only: the real number is minted inside the approve transaction.
                 'nextEarmarkNumber' => $this->mode === 'review' ? PurchaseRequest::generateNextEarmarkId() : null,
@@ -121,7 +121,6 @@ class EarmarkWorkspaceResource extends JsonResource
             'fund_cluster_code' => $purchaseRequest->fund_cluster_code,
             'fund_details' => $purchaseRequest->fund_details,
             'procurement_type' => $purchaseRequest->procurement_type,
-            'pr_title' => $purchaseRequest->pr_title,
             'legal_basis' => $purchaseRequest->legal_basis,
             'earmark_programs_activities' => $purchaseRequest->earmark_programs_activities,
             'earmark_responsibility_center' => $purchaseRequest->earmark_responsibility_center,

@@ -1,0 +1,9 @@
+[
+    { "name": "preset type", "procurementType": "Supplies and Materials", "prNumber": "PR-1126-0001", "createdAt": "2026-11-19T09:00:00+00:00", "expected": "SUPPLIES AND MATERIALS PR. NO. 1126.0001 DATED: 11.19.2026" },
+    { "name": "custom type with extra spaces", "procurementType": "  garden   tools ", "prNumber": "PR-1126-0031", "createdAt": "2026-11-03T23:30:00+00:00", "expected": "GARDEN TOOLS PR. NO. 1126.0031 DATED: 11.03.2026" },
+    { "name": "accented letters", "procurementType": "Pañuelos", "prNumber": "PR-0126-0002", "createdAt": "2026-01-05T00:00:00+00:00", "expected": "PAÑUELOS PR. NO. 0126.0002 DATED: 01.05.2026" },
+    { "name": "no type", "procurementType": null, "prNumber": "PR-1126-0004", "createdAt": "2026-11-20T08:00:00+00:00", "expected": "PR. NO. 1126.0004 DATED: 11.20.2026" },
+    { "name": "blank type", "procurementType": "   ", "prNumber": "PR-1126-0004", "createdAt": null, "expected": "PR. NO. 1126.0004" },
+    { "name": "legacy number format", "procurementType": "Feeds", "prNumber": "PR-2026-0100", "createdAt": "2026-11-19T09:00:00+00:00", "expected": "FEEDS PR. NO. 2026.0100 DATED: 11.19.2026" },
+    { "name": "other number format", "procurementType": "Feeds", "prNumber": "2026-ABC", "createdAt": null, "expected": "FEEDS PR. NO. 2026-ABC" }
+]
