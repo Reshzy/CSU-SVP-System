@@ -31,14 +31,6 @@ function earmarkNumber(preview: EarmarkPreview, hasNumber: boolean): string {
     return hasNumber ? text(preview, 'A6') : NUMBER_PENDING;
 }
 
-function printedDate(preview: EarmarkPreview): string {
-    const key = Object.keys(preview.cells).find(
-        (cell) => cell.startsWith('B') && Number(cell.slice(1)) >= 27,
-    );
-
-    return key ? text(preview, key) : '';
-}
-
 function DocumentBody({
     preview,
     hasNumber,
@@ -129,7 +121,7 @@ function DocumentBody({
             {paper && (
                 <div className="text-muted-foreground flex justify-between gap-2 text-xs">
                     <span>STATUS : ACTIVE</span>
-                    <span>Printed {printedDate(preview)}</span>
+                    <span>Printed {preview.printed}</span>
                 </div>
             )}
         </div>

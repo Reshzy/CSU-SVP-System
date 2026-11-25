@@ -73,10 +73,11 @@ export type DepartmentBudgetSnapshot = {
     this_pr_reserved_amount: Money;
 };
 
-/** Response of the earmark-preview endpoint: the document's cell values. */
+/** Response of the earmark-preview endpoint: the document's header cells, lines and printed date. */
 export type EarmarkPreview = {
     cells: Record<string, string | number | null>;
     lines: { label: string; amount: number | null }[];
+    printed: string;
     warnings: string[];
 };
 

@@ -8,24 +8,24 @@ use App\Support\Earmark\Money;
 use App\Support\Earmark\ObjectOfExpenditureNormalizer;
 use App\Support\Earmark\ProcurementTypes;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Str;
 
 /**
- * Builds the cell values of the earmark document (form F-BUD-72301) without touching the
+ * Builds the content of the earmark document (form F-BUD-72301) without touching the
  * template, so the .xlsx export and the in-app preview always show the same content.
+ * Header cells sit at the same address on every printed page; the expenditure lines and
+ * the printed date are placed by the export, which decides how lines split across pages.
  */
 class EarmarkCellMap
 {
-    public const FIRST_LINE_ROW = 19;
-
-    public const PRINTED_DATE_ROW = 27;
-
     public const DRAFT_NUMBER = 'DRAFT — NOT AN APPROVED EARMARK';
 
     /**
      * @param  array<string, mixed>  $overrides  Unsaved form values (validated earmark input keys)
      * @return array{
-     *     cells: array<string, string|float|null>,
+     *     cells: array<string, string|null>,
      *     lines: list<array{label: string, amount: float|null}>,
+     *     printed: string,
      *     warnings: list<string>
      * }
      */
@@ -36,31 +36,24 @@ class EarmarkCellMap
         $source = clone $purchaseRequest;
         $source->forceFill(EarmarkAttributes::fromInput($purchaseRequest, $overrides));
 
-        $lines = self::lines($source);
-        $warnings = self::warnings($source);
-        $offset = max(count($lines) - 1, 0);
-
         $cells = [
             'A6' => 'EARMARK NO. '.($draft || blank($source->earmark_id) ? self::DRAFT_NUMBER : $source->earmark_id),
             'A7' => self::datedLine($source),
             'B10' => $source->funding_source,
             'B11' => $source->legal_basis,
-            'B12' => $source->requester?->name,
-            'B13' => $source->current_step_notes,
+            'B12' => self::upper($source->requester?->name),
+            'B13' => self::upper($source->current_step_notes),
             'B14' => ProcurementTypes::purchaseRequestLine($source->procurement_type, $source->pr_number, $source->created_at),
             'A16' => 'Programs / Projects / Activities :    '.($source->earmark_programs_activities ?? ''),
-            'A17' => '                  Responsibility Center :   '.($source->earmark_responsibility_center ?? ''),
+            'A17' => '                  Responsibility Center :   '.self::upper($source->earmark_responsibility_center),
         ];
 
-        foreach ($lines as $index => $line) {
-            $row = self::FIRST_LINE_ROW + $index;
-            $cells["A{$row}"] = $line['label'];
-            $cells["C{$row}"] = $line['amount'];
-        }
-
-        $cells['B'.(self::PRINTED_DATE_ROW + $offset)] = now()->format('F j, Y');
-
-        return ['cells' => $cells, 'lines' => $lines, 'warnings' => $warnings];
+        return [
+            'cells' => $cells,
+            'lines' => self::lines($source),
+            'printed' => Str::upper(now()->format('F j, Y')),
+            'warnings' => self::warnings($source),
+        ];
     }
 
     /**
@@ -112,6 +105,11 @@ class EarmarkCellMap
         }
 
         return [];
+    }
+
+    private static function upper(?string $value): ?string
+    {
+        return $value === null ? null : Str::upper($value);
     }
 
     private static function datedLine(PurchaseRequest $source): string
