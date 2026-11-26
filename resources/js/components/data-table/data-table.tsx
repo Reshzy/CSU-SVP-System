@@ -39,7 +39,6 @@ import { useInertiaTable } from './use-inertia-table';
 import { useTablePreferences } from './use-table-preferences';
 import {
     asFilterString,
-    columnFills,
     computeColumnLayout,
     DEFAULT_COLUMN_MIN_SIZE,
     pinnedStyle,
@@ -103,6 +102,7 @@ export function DataTable<TData extends RowData>({
             columnSizing: {},
             columnPinning: defaultPinning,
             columnFill: {},
+            expandedColumn: null,
             pageSize: defaultPageSize,
         },
     );
@@ -293,10 +293,12 @@ export function DataTable<TData extends RowData>({
                 table.getVisibleLeafColumns(),
                 containerWidth,
                 preferences.columnFill,
+                preferences.expandedColumn,
             ),
         [
             containerWidth,
             preferences.columnFill,
+            preferences.expandedColumn,
             preferences.columnPinning,
             preferences.columnSizing,
             preferences.columnVisibility,
@@ -441,17 +443,31 @@ export function DataTable<TData extends RowData>({
                                                         <DataTableColumnHeader
                                                             header={header}
                                                             title={header.column.columnDef.header}
-                                                            fill={columnFills(
-                                                                header.column,
-                                                                preferences.columnFill,
+                                                            fill={layout.fills.has(
+                                                                header.column.id,
                                                             )}
                                                             onFillChange={(value) =>
                                                                 setPreferences((current) => ({
                                                                     ...current,
+                                                                    expandedColumn: null,
                                                                     columnFill: {
                                                                         ...current.columnFill,
                                                                         [header.column.id]: value,
                                                                     },
+                                                                }))
+                                                            }
+                                                            expanded={
+                                                                preferences.expandedColumn ===
+                                                                header.column.id
+                                                            }
+                                                            onToggleExpanded={() =>
+                                                                setPreferences((current) => ({
+                                                                    ...current,
+                                                                    expandedColumn:
+                                                                        current.expandedColumn ===
+                                                                        header.column.id
+                                                                            ? null
+                                                                            : header.column.id,
                                                                 }))
                                                             }
                                                         />

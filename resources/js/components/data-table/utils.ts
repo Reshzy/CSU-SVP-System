@@ -43,6 +43,7 @@ export type ColumnLayout = {
     widths: Map<string, number>;
     starts: Map<string, number>;
     afters: Map<string, number>;
+    fills: Set<string>;
     tableWidth: number;
 };
 
@@ -61,10 +62,16 @@ export function columnFills(
     return overrides[column.id] ?? column.columnDef.meta?.fill ?? false;
 }
 
+/**
+ * Lay out the visible columns. Fill columns share any leftover container
+ * width; when `expandedColumnId` names a visible column, that column alone
+ * takes the leftover width instead.
+ */
 export function computeColumnLayout<TData extends RowData>(
     columns: Column<DataTableFeatures, TData, unknown>[],
     containerWidth: number,
     fillOverrides: Record<string, boolean> = {},
+    expandedColumnId: string | null = null,
 ): ColumnLayout {
     const widths = new Map<string, number>();
 
@@ -72,7 +79,12 @@ export function computeColumnLayout<TData extends RowData>(
         widths.set(column.id, column.getSize());
     }
 
-    const fillColumns = columns.filter((column) => columnFills(column, fillOverrides));
+    const expandedColumn = expandedColumnId
+        ? columns.find((column) => column.id === expandedColumnId)
+        : undefined;
+    const fillColumns = expandedColumn
+        ? [expandedColumn]
+        : columns.filter((column) => columnFills(column, fillOverrides));
     const baseTotal = columns.reduce(
         (total, column) => total + (widths.get(column.id) ?? 0),
         0,
@@ -118,7 +130,9 @@ export function computeColumnLayout<TData extends RowData>(
         afterOffset += widths.get(column.id) ?? 0;
     }
 
-    return { widths, starts, afters, tableWidth };
+    const fills = new Set(fillColumns.map((column) => column.id));
+
+    return { widths, starts, afters, fills, tableWidth };
 }
 
 export function pinnedStyle<TData extends RowData>(

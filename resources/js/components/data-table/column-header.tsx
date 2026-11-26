@@ -26,6 +26,8 @@ type Props<TData extends RowData> = {
     title: string;
     fill: boolean;
     onFillChange: (value: boolean) => void;
+    expanded: boolean;
+    onToggleExpanded: () => void;
 };
 
 export function DataTableColumnHeader<TData extends RowData>({
@@ -33,6 +35,8 @@ export function DataTableColumnHeader<TData extends RowData>({
     title,
     fill,
     onFillChange,
+    expanded,
+    onToggleExpanded,
 }: Props<TData>) {
     const column = header.column;
     const sorted = column.getIsSorted();
@@ -132,12 +136,27 @@ export function DataTableColumnHeader<TData extends RowData>({
                 <button
                     type="button"
                     aria-label={`Resize ${title} column`}
+                    title={
+                        expanded
+                            ? 'Drag to resize · double-click to restore'
+                            : 'Drag to resize · double-click to expand'
+                    }
                     className={cn(
                         'absolute inset-y-0 end-0 w-1.5 cursor-col-resize touch-none bg-transparent hover:bg-primary/40',
+                        expanded && 'bg-primary/20',
                         header.column.getIsResizing() && 'bg-primary',
                     )}
-                    onMouseDown={header.getResizeHandler()}
+                    onMouseDown={(event) => {
+                        if (event.detail > 1) {
+                            event.preventDefault();
+
+                            return;
+                        }
+
+                        header.getResizeHandler()(event);
+                    }}
                     onTouchStart={header.getResizeHandler()}
+                    onDoubleClick={onToggleExpanded}
                     onKeyDown={(event) => {
                         if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') {
                             return;

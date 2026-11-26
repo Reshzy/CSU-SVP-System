@@ -7,6 +7,7 @@ export type TablePreferences = {
     columnSizing: ColumnSizingState;
     columnPinning: ColumnPinningState;
     columnFill: Record<string, boolean>;
+    expandedColumn: string | null;
     pageSize: PageSize;
 };
 
@@ -49,6 +50,10 @@ function readPreferences(tableId: string, fallback: TablePreferences): TablePref
                 parsed.columnFill && typeof parsed.columnFill === 'object'
                     ? parsed.columnFill
                     : fallback.columnFill,
+            expandedColumn:
+                typeof parsed.expandedColumn === 'string'
+                    ? parsed.expandedColumn
+                    : fallback.expandedColumn,
             pageSize: isPageSize(parsed.pageSize) ? parsed.pageSize : fallback.pageSize,
         };
     } catch {
@@ -80,6 +85,7 @@ export function useTablePreferences(tableId: string, defaults: TablePreferences)
                 end: [...(defaults.columnPinning.end ?? [])],
             },
             columnFill: {},
+            expandedColumn: null,
             pageSize: defaults.pageSize,
         });
     }, [defaults]);
