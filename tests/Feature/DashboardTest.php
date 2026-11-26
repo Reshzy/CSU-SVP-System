@@ -15,7 +15,24 @@ test('authenticated users can visit the dashboard', function () {
     $this->actingAs($user);
 
     $response = $this->get(route('dashboard'));
-    $response->assertOk()->assertInertia(fn (Assert $page) => $page->where('earmarkQueue', null));
+    $response->assertOk()->assertInertia(fn (Assert $page) => $page
+        ->where('earmarkQueue', null)
+        ->where('ceoQueue', null));
+});
+
+test('the Executive Officer sees the pending approval count and the oldest wait', function () {
+    $this->seed(RolePermissionSeeder::class);
+    $this->travelTo(now()->setDate(2026, 11, 19)->setTime(9, 0));
+    PurchaseRequest::factory()->earmarked()->create(['status_updated_at' => now()->subDays(4)]);
+    PurchaseRequest::factory()->earmarked()->archived()->create(['status_updated_at' => now()->subDays(20)]);
+    PurchaseRequest::factory()->inBudgetReview()->create();
+
+    $this->actingAs(tap(User::factory()->create())->assignRole('Executive Officer'))
+        ->get(route('dashboard'))
+        ->assertInertia(fn (Assert $page) => $page
+            ->where('ceoQueue.pending', 1)
+            ->where('ceoQueue.oldest_days', 4)
+            ->where('earmarkQueue', null));
 });
 
 test('the Budget Office sees the pending earmark count and the oldest wait', function () {

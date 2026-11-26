@@ -6,6 +6,7 @@ use App\Models\PurchaseRequest;
 use App\Models\User;
 use App\Models\WorkflowApproval;
 use App\Notifications\PurchaseRequestActionRequired;
+use Carbon\CarbonInterface;
 use Illuminate\Support\Facades\Notification;
 
 class WorkflowRouter
@@ -53,5 +54,36 @@ class WorkflowRouter
         }
 
         return $approval;
+    }
+
+    /**
+     * Record a decision on a step, creating the step row when routing never did (no approver existed then).
+     *
+     * @param  'approved'|'rejected'  $status
+     */
+    public function closeStep(
+        PurchaseRequest $purchaseRequest,
+        string $stepName,
+        User $decidedBy,
+        string $status,
+        ?CarbonInterface $enteredStepAt = null,
+        ?string $comments = null,
+    ): WorkflowApproval {
+        $step = WorkflowApproval::query()->firstOrNew([
+            'purchase_request_id' => $purchaseRequest->id,
+            'step_name' => $stepName,
+        ]);
+
+        $step->fill([
+            'step_order' => $this->getStepOrder()[$stepName] ?? 0,
+            'approver_id' => $step->approver_id ?? $decidedBy->id,
+            'approved_by' => $decidedBy->id,
+            'status' => $status,
+            'comments' => $comments,
+            'assigned_at' => $step->assigned_at ?? $enteredStepAt ?? now(),
+            'decided_at' => now(),
+        ])->save();
+
+        return $step;
     }
 }

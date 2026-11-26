@@ -1,120 +1,263 @@
-import { Head, Link, useForm } from '@inertiajs/react';
-import Heading from '@/components/heading';
-import { PrTimeline, type TimelineActivity } from '@/components/pr-timeline';
-import { Button } from '@/components/ui/button';
-import { Textarea } from '@/components/ui/textarea';
-import { index, show, update } from '@/routes/ceo/purchase-requests';
-import type { Paginated } from '@/types';
+import { Deferred, Head, useForm } from '@inertiajs/react';
+import { useState } from 'react';
+import { ApproveDecisionDialog } from '@/components/ceo/approve-decision-dialog';
+import { AttachmentsList } from '@/components/ceo/attachments-list';
+import { DecisionBanner } from '@/components/ceo/decision-banner';
+import { DecisionBar } from '@/components/ceo/decision-bar';
+import { DeferDecisionDialog } from '@/components/ceo/defer-decision-dialog';
+import { EarmarkSummary } from '@/components/ceo/earmark-summary';
+import { KeyFigures } from '@/components/ceo/key-figures';
+import { ReviewHeader, waitingLabel } from '@/components/ceo/review-header';
+import { countItems, ItemsTable } from '@/components/earmark/items-table';
+import {
+    DepartmentBudgetCard,
+    DepartmentBudgetSkeleton,
+} from '@/components/earmark/rail/department-budget-card';
+import { RailCard, RailRow } from '@/components/earmark/rail/rail-card';
+import { PrTimeline } from '@/components/pr-timeline';
+import { Skeleton } from '@/components/ui/skeleton';
+import { SectionCard } from '@/components/ui-shared/section-card';
+import { daysSince, formatDisplayDate } from '@/lib/earmark/dates';
+import { toCentavos } from '@/lib/earmark/money';
+import { index, update } from '@/routes/ceo/purchase-requests';
+import type { CeoReviewProps } from '@/types/ceo';
 
-type Row = {
-    id: number;
-    pr_number: string | null;
-    pr_title: string | null;
-    estimated_total: string;
-};
-
-type IndexProps = { purchaseRequests: Paginated<Row> };
-
-export function CeoPurchaseRequestIndexPage({ purchaseRequests }: IndexProps) {
-    return (
-        <>
-            <Head title="CEO approvals" />
-            <div className="flex flex-1 flex-col gap-6 p-4">
-                <Heading title="CEO purchase request approvals" description="Approve for BAC evaluation or defer." />
-                <div className="overflow-x-auto rounded-lg border">
-                    <table className="w-full text-sm">
-                        <thead className="bg-muted/50 text-left">
-                            <tr>
-                                <th className="px-3 py-2">PR</th>
-                                <th className="px-3 py-2">Title</th>
-                                <th className="px-3 py-2">Total</th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            {purchaseRequests.data.map((pr) => (
-                                <tr key={pr.id} className="border-t">
-                                    <td className="px-3 py-2">
-                                        <Link href={show.url(pr.id)} className="text-primary underline-offset-4 hover:underline">
-                                            {pr.pr_number}
-                                        </Link>
-                                    </td>
-                                    <td className="px-3 py-2">{pr.pr_title}</td>
-                                    <td className="px-3 py-2">{pr.estimated_total}</td>
-                                </tr>
-                            ))}
-                        </tbody>
-                    </table>
-                </div>
-            </div>
-        </>
-    );
+function waitingStatus(props: CeoReviewProps): string {
+    return [
+        waitingLabel(daysSince(props.purchaseRequest.status_updated_at)),
+        props.earmark.earmark_id && `Earmark ${props.earmark.earmark_id}`,
+    ]
+        .filter(Boolean)
+        .join(' · ');
 }
 
-CeoPurchaseRequestIndexPage.layout = {
-    breadcrumbs: [{ title: 'CEO purchase requests', href: index() }],
-};
+export default function CeoPurchaseRequestReview(props: CeoReviewProps) {
+    const {
+        purchaseRequest,
+        earmark,
+        decision,
+        nextResolutionNumber,
+        can,
+        departmentBudget,
+        activities,
+    } = props;
 
-type ShowProps = {
-    purchaseRequest: {
-        id: number;
-        pr_number: string | null;
-        pr_title: string | null;
-        purpose: string | null;
-        earmark_id: string | null;
-        activities?: TimelineActivity[];
-    };
-    statusLabel: string;
-};
+    const [approveOpen, setApproveOpen] = useState(false);
+    const [deferOpen, setDeferOpen] = useState(false);
+    const approveForm = useForm({ decision: 'approve' });
 
-export default function CeoPurchaseRequestShow({ purchaseRequest, statusLabel }: ShowProps) {
-    const form = useForm({
-        decision: 'approve',
-        rejection_reason: '',
-    });
+    const title = purchaseRequest.pr_number ?? `#${purchaseRequest.id}`;
+    const totalCentavos = toCentavos(purchaseRequest.estimated_total);
+    const itemCount = countItems(purchaseRequest.items);
+
+    function confirmApprove(): void {
+        approveForm.post(update.url(purchaseRequest.id), {
+            preserveScroll: true,
+            onError: () => setApproveOpen(false),
+        });
+    }
 
     return (
         <>
-            <Head title={purchaseRequest.pr_number ?? 'CEO PR'} />
-            <div className="flex flex-1 flex-col gap-6 p-4">
-                <Heading
-                    title={purchaseRequest.pr_number ?? 'Purchase request'}
-                    description={`${purchaseRequest.pr_title} · ${statusLabel}`}
-                />
-                <p className="text-sm text-muted-foreground">{purchaseRequest.purpose}</p>
-                <p className="text-sm">Earmark: {purchaseRequest.earmark_id}</p>
-                <form
-                    className="max-w-xl space-y-3"
-                    onSubmit={(event) => {
-                        event.preventDefault();
-                        form.post(update.url(purchaseRequest.id));
-                    }}
-                >
-                    <div className="flex gap-2">
-                        <Button type="button" variant={form.data.decision === 'approve' ? 'default' : 'outline'} onClick={() => form.setData('decision', 'approve')}>
-                            Approve
-                        </Button>
-                        <Button type="button" variant={form.data.decision === 'reject' ? 'default' : 'outline'} onClick={() => form.setData('decision', 'reject')}>
-                            Defer
-                        </Button>
+            <Head title={`Review ${title}`} />
+            <div className="@container flex flex-1 flex-col">
+                <div className="mx-auto grid w-full max-w-[1400px] gap-6 px-4 py-6">
+                    <div className="grid gap-4">
+                        <ReviewHeader
+                            purchaseRequest={purchaseRequest}
+                            decision={decision}
+                            isPending={can.decide}
+                        />
+                        {decision && <DecisionBanner decision={decision} />}
+                        <KeyFigures
+                            amount={purchaseRequest.estimated_total}
+                            isPending={can.decide}
+                            earmark={earmark}
+                            departmentBudget={departmentBudget}
+                        />
                     </div>
-                    <Textarea
-                        placeholder="Deferral reason"
-                        value={form.data.rejection_reason}
-                        onChange={(event) => form.setData('rejection_reason', event.target.value)}
-                    />
-                    <Button type="submit" disabled={form.processing}>
-                        Submit decision
-                    </Button>
-                </form>
-                <div className="space-y-3">
-                    <h2 className="text-base font-medium">Activity timeline</h2>
-                    <PrTimeline activities={purchaseRequest.activities ?? []} />
+
+                    <div className="grid gap-8 @5xl:grid-cols-[minmax(0,1fr)_320px] @6xl:grid-cols-[minmax(0,1fr)_360px]">
+                        <div className="grid min-w-0 content-start gap-6">
+                            <SectionCard
+                                id="section-earmark"
+                                title="Earmark"
+                                description="What the Budget Office approved and charged to the fund."
+                            >
+                                <EarmarkSummary
+                                    earmark={earmark}
+                                    approvedTotal={
+                                        purchaseRequest.estimated_total
+                                    }
+                                    itemsTotal={purchaseRequest.items_total}
+                                />
+                            </SectionCard>
+
+                            <SectionCard
+                                id="section-purpose"
+                                title="Purpose and justification"
+                            >
+                                <div className="grid gap-1">
+                                    <h3 className="text-muted-foreground text-xs">
+                                        Purpose
+                                    </h3>
+                                    <p className="text-sm break-words whitespace-pre-line">
+                                        {purchaseRequest.purpose || '—'}
+                                    </p>
+                                </div>
+                                <div className="grid gap-1">
+                                    <h3 className="text-muted-foreground text-xs">
+                                        Justification
+                                    </h3>
+                                    <p className="text-sm break-words whitespace-pre-line">
+                                        {purchaseRequest.justification || '—'}
+                                    </p>
+                                </div>
+                            </SectionCard>
+
+                            <SectionCard
+                                id="section-attachments"
+                                title={`Attachments (${purchaseRequest.documents.length})`}
+                            >
+                                <AttachmentsList
+                                    documents={purchaseRequest.documents}
+                                />
+                            </SectionCard>
+
+                            <SectionCard
+                                id="section-items"
+                                title={`Items (${itemCount})`}
+                                description="As requested by the department."
+                            >
+                                <ItemsTable
+                                    items={purchaseRequest.items}
+                                    total={purchaseRequest.items_total}
+                                />
+                            </SectionCard>
+                        </div>
+
+                        <aside aria-label="Request context">
+                            <div className="grid gap-4 @5xl:sticky @5xl:top-4 @5xl:max-h-[calc(100vh-6rem)] @5xl:overflow-y-auto @5xl:pb-4">
+                                <Deferred
+                                    data="departmentBudget"
+                                    fallback={<DepartmentBudgetSkeleton />}
+                                >
+                                    {departmentBudget ? (
+                                        <DepartmentBudgetCard
+                                            budget={departmentBudget}
+                                            approvedTotal={totalCentavos}
+                                            estimatedTotal={totalCentavos}
+                                        />
+                                    ) : (
+                                        <DepartmentBudgetSkeleton />
+                                    )}
+                                </Deferred>
+
+                                <RailCard title="Request">
+                                    <dl className="grid gap-2">
+                                        <RailRow label="Requester">
+                                            {purchaseRequest.requester?.name ??
+                                                '—'}
+                                        </RailRow>
+                                        <RailRow label="Department">
+                                            {purchaseRequest.department?.name ??
+                                                '—'}
+                                        </RailRow>
+                                        <RailRow label="Submitted">
+                                            {formatDisplayDate(
+                                                purchaseRequest.submitted_at ??
+                                                    purchaseRequest.created_at,
+                                            )}
+                                        </RailRow>
+                                        <RailRow label="Date needed">
+                                            {formatDisplayDate(
+                                                purchaseRequest.date_needed,
+                                            )}
+                                        </RailRow>
+                                    </dl>
+                                </RailCard>
+
+                                <section
+                                    aria-labelledby="activity-heading"
+                                    className="grid gap-2"
+                                >
+                                    <h3
+                                        id="activity-heading"
+                                        className="eyebrow text-muted-foreground"
+                                    >
+                                        Activity
+                                    </h3>
+                                    <Deferred
+                                        data="activities"
+                                        fallback={<ActivitySkeleton />}
+                                    >
+                                        {activities ? (
+                                            <PrTimeline
+                                                activities={activities}
+                                            />
+                                        ) : (
+                                            <ActivitySkeleton />
+                                        )}
+                                    </Deferred>
+                                </section>
+                            </div>
+                        </aside>
+                    </div>
                 </div>
+
+                {can.decide && (
+                    <DecisionBar
+                        status={waitingStatus(props)}
+                        processing={approveForm.processing}
+                        onDefer={() => setDeferOpen(true)}
+                        onApprove={() => setApproveOpen(true)}
+                    />
+                )}
             </div>
+
+            {can.decide && (
+                <>
+                    <ApproveDecisionDialog
+                        open={approveOpen}
+                        onOpenChange={setApproveOpen}
+                        processing={approveForm.processing}
+                        onConfirm={confirmApprove}
+                        summary={{
+                            prNumber: purchaseRequest.pr_number,
+                            department:
+                                purchaseRequest.department?.name ?? null,
+                            amount: purchaseRequest.estimated_total,
+                            earmarkId: earmark.earmark_id,
+                            fund: earmark.fund,
+                            nextResolutionNumber,
+                        }}
+                    />
+                    <DeferDecisionDialog
+                        open={deferOpen}
+                        onOpenChange={setDeferOpen}
+                        purchaseRequestId={purchaseRequest.id}
+                        releasedAmount={purchaseRequest.items_total}
+                    />
+                </>
+            )}
         </>
     );
 }
 
-CeoPurchaseRequestShow.layout = {
-    breadcrumbs: [{ title: 'CEO purchase requests', href: index() }],
+function ActivitySkeleton() {
+    return (
+        <div
+            className="grid gap-3 rounded-lg border p-4"
+            aria-busy="true"
+            aria-label="Loading activity"
+        >
+            {[0, 1, 2].map((row) => (
+                <Skeleton key={row} className="h-10 w-full" />
+            ))}
+        </div>
+    );
+}
+
+CeoPurchaseRequestReview.layout = {
+    breadcrumbs: [{ title: 'PR approvals', href: index() }],
 };

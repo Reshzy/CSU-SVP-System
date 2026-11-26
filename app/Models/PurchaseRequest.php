@@ -11,6 +11,7 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Database\Eloquent\Relations\MorphMany;
 use Illuminate\Support\Carbon;
 
@@ -180,6 +181,16 @@ class PurchaseRequest extends Model
     public function workflowApprovals(): HasMany
     {
         return $this->hasMany(WorkflowApproval::class);
+    }
+
+    /**
+     * The Executive Officer's approve-or-defer step, created when the Budget Office approves the earmark.
+     *
+     * @return HasOne<WorkflowApproval, $this>
+     */
+    public function ceoDecision(): HasOne
+    {
+        return $this->hasOne(WorkflowApproval::class)->where('step_name', 'ceo_initial_approval');
     }
 
     /**

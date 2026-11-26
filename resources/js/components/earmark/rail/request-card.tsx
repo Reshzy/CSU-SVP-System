@@ -1,4 +1,5 @@
 import { Check, ChevronRight, Copy } from 'lucide-react';
+import { countItems, ItemsTable } from '@/components/earmark/items-table';
 import { RailCard, RailRow } from '@/components/earmark/rail/rail-card';
 import { PrTimeline } from '@/components/pr-timeline';
 import type { TimelineActivity } from '@/components/pr-timeline';
@@ -12,65 +13,11 @@ import {
     SheetTrigger,
 } from '@/components/ui/sheet';
 import { Skeleton } from '@/components/ui/skeleton';
-import {
-    Table,
-    TableBody,
-    TableCell,
-    TableFooter,
-    TableHead,
-    TableHeader,
-    TableRow,
-} from '@/components/ui/table';
-import { Money } from '@/components/ui-shared/money';
 import { useClipboard } from '@/hooks/use-clipboard';
 import { formatDisplayDate } from '@/lib/earmark/dates';
-import { cn } from '@/lib/utils';
-import type { EarmarkWorkspaceProps, PrItemRow } from '@/types/earmark';
+import type { EarmarkWorkspaceProps } from '@/types/earmark';
 
 type Request = EarmarkWorkspaceProps['purchaseRequest'];
-
-function countItems(items: PrItemRow[]): number {
-    return items.reduce(
-        (count, item) =>
-            count +
-            (item.kind === 'lot' ? (item.children?.length ?? 0) || 1 : 1),
-        0,
-    );
-}
-
-function ItemRows({
-    item,
-    nested = false,
-}: {
-    item: PrItemRow;
-    nested?: boolean;
-}) {
-    return (
-        <>
-            <TableRow
-                className={cn(item.kind === 'lot' && 'bg-muted/40 font-medium')}
-            >
-                <TableCell
-                    className={cn('whitespace-normal', nested && 'pl-8')}
-                >
-                    {item.name}
-                </TableCell>
-                <TableCell className="text-right tabular-nums">
-                    {item.quantity} {item.unit}
-                </TableCell>
-                <TableCell className="text-right">
-                    <Money amount={item.unit_cost} />
-                </TableCell>
-                <TableCell className="text-right">
-                    <Money amount={item.total_cost} />
-                </TableCell>
-            </TableRow>
-            {item.children?.map((child) => (
-                <ItemRows key={child.id} item={child} nested />
-            ))}
-        </>
-    );
-}
 
 function SheetLink({ label }: { label: string }) {
     return (
@@ -150,41 +97,10 @@ export function RequestCard({
                             </SheetDescription>
                         </SheetHeader>
                         <div className="px-4 pb-4">
-                            <Table>
-                                <TableHeader>
-                                    <TableRow>
-                                        <TableHead>Item</TableHead>
-                                        <TableHead className="text-right">
-                                            Qty
-                                        </TableHead>
-                                        <TableHead className="text-right">
-                                            Unit cost
-                                        </TableHead>
-                                        <TableHead className="text-right">
-                                            Total
-                                        </TableHead>
-                                    </TableRow>
-                                </TableHeader>
-                                <TableBody>
-                                    {purchaseRequest.items.map((item) => (
-                                        <ItemRows key={item.id} item={item} />
-                                    ))}
-                                </TableBody>
-                                <TableFooter>
-                                    <TableRow>
-                                        <TableCell colSpan={3}>
-                                            Items total
-                                        </TableCell>
-                                        <TableCell className="text-right">
-                                            <Money
-                                                amount={
-                                                    purchaseRequest.items_total
-                                                }
-                                            />
-                                        </TableCell>
-                                    </TableRow>
-                                </TableFooter>
-                            </Table>
+                            <ItemsTable
+                                items={purchaseRequest.items}
+                                total={purchaseRequest.items_total}
+                            />
                         </div>
                     </SheetContent>
                 </Sheet>

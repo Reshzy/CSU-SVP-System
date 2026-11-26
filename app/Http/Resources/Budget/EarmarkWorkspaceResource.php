@@ -3,7 +3,6 @@
 namespace App\Http\Resources\Budget;
 
 use App\Models\PurchaseRequest;
-use App\Models\PurchaseRequestItem;
 use App\Models\User;
 use App\Policies\EarmarkPolicy;
 use App\Support\Earmark\DepartmentBudgetSnapshot;
@@ -12,9 +11,9 @@ use App\Support\Earmark\FundingSource;
 use App\Support\Earmark\Money;
 use App\Support\Earmark\ObjectOfExpenditureNormalizer;
 use App\Support\Earmark\ProcurementTypes;
+use App\Support\PurchaseRequestItemRows;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
-use Illuminate\Support\Collection;
 use Inertia\DeferProp;
 use Inertia\Inertia;
 
@@ -66,7 +65,7 @@ class EarmarkWorkspaceResource extends JsonResource
                 'earmark_date' => $purchaseRequest->earmark_date?->toDateString(),
                 'requester' => $purchaseRequest->requester?->only(['id', 'name']),
                 'department' => $purchaseRequest->department?->only(['id', 'name']),
-                'items' => $this->itemRows($purchaseRequest->items),
+                'items' => PurchaseRequestItemRows::from($purchaseRequest->items),
                 'draft_saved_at' => $purchaseRequest->earmark_draft_saved_at?->toIso8601String(),
             ],
             'form' => $this->initialForm($purchaseRequest),
@@ -126,47 +125,6 @@ class EarmarkWorkspaceResource extends JsonResource
             'earmark_responsibility_center' => $purchaseRequest->earmark_responsibility_center,
             'earmark_object_expenditures' => $lines,
             'remarks' => $purchaseRequest->current_step_notes,
-        ];
-    }
-
-    /**
-     * Lots with their children nested, then standalone items, in entry order.
-     *
-     * @param  Collection<int, PurchaseRequestItem>  $items
-     * @return list<array<string, mixed>>
-     */
-    private function itemRows(Collection $items): array
-    {
-        $children = $items->whereNotNull('parent_lot_id')->groupBy('parent_lot_id');
-
-        return $items
-            ->whereNull('parent_lot_id')
-            ->sortBy('id')
-            ->map(fn (PurchaseRequestItem $item): array => [
-                ...$this->itemRow($item),
-                'children' => $item->is_lot
-                    ? $children->get($item->id, collect())->sortBy('id')->map(fn (PurchaseRequestItem $child): array => $this->itemRow($child))->values()->all()
-                    : [],
-            ])
-            ->values()
-            ->all();
-    }
-
-    /**
-     * @return array<string, mixed>
-     */
-    private function itemRow(PurchaseRequestItem $item): array
-    {
-        $unitCost = Money::toCentavos($item->estimated_unit_cost);
-
-        return [
-            'id' => $item->id,
-            'kind' => $item->is_lot ? 'lot' : ($item->parent_lot_id !== null ? 'lot_child' : 'item'),
-            'name' => $item->is_lot ? ($item->lot_name ?? $item->item_name ?? 'Lot') : ($item->item_name ?? ''),
-            'unit' => $item->is_lot ? 'lot' : $item->unit_of_measure,
-            'quantity' => $item->quantity_requested,
-            'unit_cost' => Money::fromCentavos($unitCost),
-            'total_cost' => Money::fromCentavos($unitCost * (int) $item->quantity_requested),
         ];
     }
 }

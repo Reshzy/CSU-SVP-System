@@ -109,7 +109,16 @@ test.describe.serial('Slice 9 journeys', () => {
         await loginAs(page, users.executive);
         await page.goto('/ceo/purchase-requests');
         await page.getByRole('link', { name: prNumber }).click();
-        await page.getByRole('button', { name: 'Submit decision' }).click();
+        await page
+            .getByRole('button', { name: /Approve & send to BAC/ })
+            .click();
+        const ceoApproveDialog = page.getByRole('alertdialog', {
+            name: 'Approve and send to BAC',
+        });
+        await expect(ceoApproveDialog).toContainText('₱150.00');
+        await ceoApproveDialog
+            .getByRole('button', { name: 'Approve & send' })
+            .click();
         await expect(page).toHaveURL(/\/ceo\/purchase-requests\/?$/);
 
         await logout(page);

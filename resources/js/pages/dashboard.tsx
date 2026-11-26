@@ -22,14 +22,17 @@ type QueueCard = {
     href: string;
     roles?: SvpRole[];
     can?: 'viewReports' | 'manageSuppliers';
-    badge?: 'earmarkQueue';
+    badge?: 'earmarkQueue' | 'ceoQueue';
 };
+
+type QueueSummary = { pending: number; oldest_days: number | null } | null;
 
 type Props = {
-    earmarkQueue: { pending: number; oldest_days: number | null } | null;
+    earmarkQueue: QueueSummary;
+    ceoQueue: QueueSummary;
 };
 
-function earmarkQueueSummary(queue: Props['earmarkQueue']): string | null {
+function queueSummary(queue: QueueSummary): string | null {
     if (!queue) {
         return null;
     }
@@ -91,6 +94,7 @@ const cards: QueueCard[] = [
         description: 'Release PRs to BAC evaluation or defer.',
         href: ceoPurchaseRequestsIndex.url(),
         roles: ['Executive Officer'],
+        badge: 'ceoQueue',
     },
     {
         title: 'User approvals',
@@ -124,8 +128,12 @@ const cards: QueueCard[] = [
     },
 ];
 
-export default function Dashboard({ earmarkQueue }: Props) {
+export default function Dashboard({ earmarkQueue, ceoQueue }: Props) {
     const { auth } = usePage().props;
+    const badges: Record<NonNullable<QueueCard['badge']>, string | null> = {
+        earmarkQueue: queueSummary(earmarkQueue),
+        ceoQueue: queueSummary(ceoQueue),
+    };
     const visible = cards.filter((card) => {
         if (card.can && auth.can?.[card.can]) {
             return true;
@@ -155,12 +163,11 @@ export default function Dashboard({ earmarkQueue }: Props) {
                         >
                             <div className="flex items-start justify-between gap-3">
                                 <h2 className="font-medium">{card.title}</h2>
-                                {card.badge === 'earmarkQueue' &&
-                                    earmarkQueueSummary(earmarkQueue) && (
-                                        <span className="text-muted-foreground shrink-0 text-xs tabular-nums">
-                                            {earmarkQueueSummary(earmarkQueue)}
-                                        </span>
-                                    )}
+                                {card.badge && badges[card.badge] && (
+                                    <span className="text-muted-foreground shrink-0 text-xs tabular-nums">
+                                        {badges[card.badge]}
+                                    </span>
+                                )}
                             </div>
                             <p className="text-muted-foreground mt-2 text-sm leading-6">
                                 {card.description}
